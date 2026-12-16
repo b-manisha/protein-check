@@ -484,7 +484,12 @@ const refresh=()=>['a','b'].forEach(k=>$('p'+k)&&update(k));
 $('reset').addEventListener('click',()=>{cut={...DEF};store.set('pc.cut',cut);loadCut();refresh()});
 loadCut();showGoal();refresh();
 setTimeout(()=>{(window.requestIdleCallback||(f=>f()))(()=>loadOcr().catch(()=>{}))},1500);
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  /* when a new version takes over, reload once so you see it straight away */
+  const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+}
 }
 </script>
 </body>
