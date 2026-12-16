@@ -106,6 +106,7 @@ const DEF={good:10,ok:6};
 let cut=store.get('pc.cut',DEF);
 const num=s=>{const n=parseFloat(String(s??'').replace(',','.'));return isFinite(n)?n:NaN};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=(c,n)=>c+(c==='€'?n.toFixed(2):r1(n));
 const r1=n=>(Math.round(n*10)/10).toString();
 const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>';
 
@@ -130,13 +131,11 @@ const card=k=>`<section class="pack" id="p${k}">
   <div id="warn${k}"></div>
  </div>
  <div class="grid">
-  <div><label for="price${k}">Price (₹) <small>optional</small></label><input id="price${k}" inputmode="decimal" placeholder="99"></div>
+  <div><label for="price${k}">Price <small>optional</small></label><div class="row"><select id="cur${k}" aria-label="Currency"><option value="€">€</option><option value="₹">₹</option></select><input id="price${k}" inputmode="decimal" placeholder="2.49"></div></div>
   <div><label for="pack${k}">Pack size (g)</label><input id="pack${k}" inputmode="decimal" placeholder="200"></div>
   <div><label for="col${k}">Numbers are per</label><select id="col${k}"><option value="100">100 g</option><option value="serv">serving</option></select></div>
   <div id="servw${k}" hidden><label for="serv${k}">Serving size (g)</label><input id="serv${k}" inputmode="decimal" placeholder="30"></div>
  </div>
- <div class="full"><label for="ingr${k}">Ingredients <small>optional</small></label><textarea id="ingr${k}" rows="3" placeholder="Paste or type the ingredients list"></textarea>
-  <div class="chips" id="chips${k}"></div></div>
  <div class="btns"><button type="button" class="ghost" id="clear${k}">Clear</button>${k==='b'?'<button type="button" class="ghost" id="closeb">Remove pack B</button>':''}</div>
 </section>`;
 
@@ -150,6 +149,7 @@ const calc=k=>{
   if(f>=0)r.fib100=f/kcal*100;
   const price=num($('price'+k).value),pack=num($('pack'+k).value);
   const per=$('col'+k).value==='100'?100:num($('serv'+k).value);
+  r.cur=$('cur'+k).value;
   if(price>0&&pack>0&&per>0&&p>0){r.protPack=p*pack/per;r.rs10=price/r.protPack*10}
   return r;
 };
@@ -177,24 +177,11 @@ function update(k){
   if(r.sugPct!=null)fl.push(r.sugPct>=20?['b',`High sugar · ${Math.round(r.sugPct)}% of calories`+(grade(r.g100)<2?' (verdict lowered)':'')]:r.sugPct>=10?['a',`Some sugar · ${Math.round(r.sugPct)}% of calories`]:['g',`Low sugar · ${Math.round(r.sugPct)}% of calories`]);
   if(r.fib100!=null)fl.push(r.fib100>=2?['g',`Good fibre · ${r1(r.fib100)} g per 100 kcal`]:['',`Little fibre · ${r1(r.fib100)} g per 100 kcal`]);
   $('flags'+k).innerHTML=fl.map(([c,t])=>`<span class="chip ${c}">${esc(t)}</span>`).join('');
-  if(r.rs10!=null)$('cost'+k).innerHTML=`<b>₹${r1(r.rs10)}</b> per 10 g protein · ${Math.round(r.protPack)} g protein in the pack`;
+  if(r.rs10!=null)$('cost'+k).innerHTML=`<b>${money(r.cur,r.rs10)}</b> per 10 g protein · ${Math.round(r.protPack)} g protein in the pack`;
   else if(num($('price'+k).value)>0)$('cost'+k).innerHTML=`<span class="unit">Add the pack size${$('col'+k).value==='serv'?' and serving size':''} to see the cost per 10 g of protein.</span>`;
   if(r.p*4>r.kcal*1.08)$('warn'+k).innerHTML='<div class="warn">Protein gives more calories than the total. Check that both numbers come from the same column, and the energy unit (kcal or kJ).</div>';
   if(r.sug*4>r.kcal*1.08)$('warn'+k).innerHTML+='<div class="warn">Sugar looks too high for the calories. Check the column.</div>';
   compare();
-}
-
-const GOOD=['whey','casein','milk protein','milk solids','skimmed milk','milk','egg','soy protein','soya protein','soy','soya','pea protein','chicken','fish','tuna','paneer','cheese','yoghurt','yogurt','curd','quark','beef','turkey','lentil','chickpea','tofu','seitan','wheat gluten','rice protein','hemp protein'];
-const LOW=['collagen','gelatin','gelatine'];
-const SUG=['sugar','glucose','fructose','maltodextrin','syrup','dextrose','sucrose','jaggery'];
-function scan(t){
-  t=t.toLowerCase().replace(/(soya?|sunflower)\s+lecithin|milk chocolate|milk flavou?r/g,' ');if(!t.trim())return'';
-  const parts=t.split(/[,;()\[\]]/).map(s=>s.trim()).filter(Boolean),found=[],seen=[];
-  for(const w of GOOD)if(t.includes(w)&&!seen.some(s=>s.includes(w)))seen.push(w),found.push(['g',w]);
-  for(const w of LOW)if(t.includes(w))found.push(['b',w+' (incomplete protein)']);
-  if(SUG.some(s=>(parts[0]||'').includes(s)))found.push(['b','sugar is the first ingredient']);
-  if(!found.length)found.push(['','no clear protein source found']);
-  return found.map(([c,w])=>`<span class="chip ${c}">${esc(w)}</span>`).join('');
 }
 
 function compare(){
@@ -206,11 +193,11 @@ function compare(){
   rows.push(['More protein per calorie',win(a.g100,b.g100,true),`A ${r1(a.g100)} · B ${r1(b.g100)} g per 100 kcal`]);
   if(a.sugPct!=null&&b.sugPct!=null)rows.push(['Less sugar',win(a.sugPct,b.sugPct,false),`A ${Math.round(a.sugPct)}% · B ${Math.round(b.sugPct)}% of calories`]);
   if(a.fib100!=null&&b.fib100!=null)rows.push(['More fibre',win(a.fib100,b.fib100,true),`A ${r1(a.fib100)} · B ${r1(b.fib100)} g per 100 kcal`]);
-  if(a.rs10!=null&&b.rs10!=null)rows.push(['Cheaper protein',win(a.rs10,b.rs10,false),`A ₹${r1(a.rs10)} · B ₹${r1(b.rs10)} per 10 g`]);
+  if(a.rs10!=null&&b.rs10!=null){if(a.cur===b.cur)rows.push(['Cheaper protein',win(a.rs10,b.rs10,false),`A ${money(a.cur,a.rs10)} · B ${money(b.cur,b.rs10)} per 10 g`]);else rows.push(['Cheaper protein','NA','Prices are in different currencies, so not compared'])}
   const sa=rows.filter(r=>r[1]==='A').length,sb=rows.filter(r=>r[1]==='B').length;
   const la=level(a),lb=level(b);
   const pick=la!==lb?(la<lb?'A':'B'):sa!==sb?(sa>sb?'A':'B'):null;
-  box.innerHTML=`<div class="vs"><h2>${pick?'Pack '+pick+' is the better buy':'Too close to call'}</h2><ul>${rows.map(([l,w,d])=>`<li><span>${esc(l)}<br><span class="unit">${esc(d)}</span></span><b>${w==='Tie'?'Tie':'Pack '+w}</b></li>`).join('')}</ul></div>`;
+  box.innerHTML=`<div class="vs"><h2>${pick?'Pack '+pick+' is the better buy':'Too close to call'}</h2><ul>${rows.map(([l,w,d])=>`<li><span>${esc(l)}<br><span class="unit">${esc(d)}</span></span><b>${w==='Tie'?'Tie':w==='NA'?'–':'Pack '+w}</b></li>`).join('')}</ul></div>`;
 }
 
 /* ---- label scanning (offline OCR) ---- */
@@ -250,8 +237,6 @@ function parseLabel(t){
   out.fib=fix(nut('fib(?:re|er)\\b'));
   out.serv=/per\s*100\s*g/i.test(T)?null:m(new RegExp('serving\\s*size[^\\d\\n]{0,10}'+N+'\\s*g','i'));
   out.pack=m(new RegExp('net\\s*(?:wt|weight|quantity|qty)[^\\d\\n]{0,12}'+N+'\\s*g','i'));
-  const ing=T.match(/ingredients?\s*[:\-]?\s*([\s\S]{8,700}?)(?:\n\s*\n|allergen|contains|nutrition|$)/i);
-  if(ing)out.ingr=ing[1].replace(/\s*\n\s*/g,' ').trim();
   return out;
 }
 async function scanPhoto(k,file){
@@ -266,7 +251,6 @@ async function scanPhoto(k,file){
     if(o.kcal){set('kcal',o.kcal,'energy');$('eu'+k).value='kcal'}else if(o.kj){set('kcal',o.kj,'energy');$('eu'+k).value='kj'}
     set('prot',o.prot,'protein');set('sug',o.sug,'sugar');set('fib',o.fib,'fibre');set('pack',o.pack,'pack size');
     if(o.serv){$('col'+k).value='serv';set('serv',o.serv,'serving size');servVis(k)}
-    if(o.ingr){$('ingr'+k).value=o.ingr;$('chips'+k).innerHTML=scan(o.ingr);got.push('ingredients')}
     delete st.dataset.busy;
     st.innerHTML=(got.length?`Read ${esc(got.join(', '))}. Check the numbers against the pack.`:'Could not find the numbers. Try a closer, sharper photo of just the nutrition table, or type them in.')
       +`<details class="raw"><summary>Text the scanner saw</summary><pre>${esc(data.text||'(nothing)')}</pre></details>`;
@@ -277,10 +261,11 @@ async function scanPhoto(k,file){
 
 function servVis(k){$('servw'+k).hidden=$('col'+k).value!=='serv'}
 function wire(k){
-  ['kcal','prot','sug','fib','price','pack','serv','eu','col'].forEach(id=>$(id+k).addEventListener('input',()=>{servVis(k);update(k)}));
-  $('ingr'+k).addEventListener('input',()=>{$('chips'+k).innerHTML=scan($('ingr'+k).value)});
+  $('cur'+k).value=store.get('pc.cur','€');
+  $('cur'+k).addEventListener('change',()=>store.set('pc.cur',$('cur'+k).value));
+  ['kcal','prot','sug','fib','price','pack','serv','eu','col','cur'].forEach(id=>$(id+k).addEventListener('input',()=>{servVis(k);update(k)}));
   $('file'+k).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scanPhoto(k,f)});
-  $('clear'+k).addEventListener('click',()=>{$('p'+k).querySelectorAll('input:not([type=file]),textarea').forEach(i=>i.value='');$('eu'+k).value='kcal';$('col'+k).value='100';servVis(k);$('chips'+k).innerHTML='';$('st'+k).textContent='';update(k)});
+  $('clear'+k).addEventListener('click',()=>{$('p'+k).querySelectorAll('input:not([type=file])').forEach(i=>i.value='');$('eu'+k).value='kcal';$('col'+k).value='100';servVis(k);$('st'+k).textContent='';update(k)});
   update(k);
 }
 function setTwo(on){
