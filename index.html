@@ -336,13 +336,13 @@ function compare(){
 }
 
 /* ---- label scanning (offline OCR) ---- */
-let ocr=null;const base=new URL('ocr',location.href).href;
-function loadOcr(st){
+let ocr=null,ocrSt=null;const base=new URL('ocr',location.href).href;
+function loadOcr(st){if(st)ocrSt=st;
   if(ocr)return ocr;
   ocr=new Promise((res,rej)=>{
     const s=document.createElement('script');s.src='ocr/tesseract.min.js';
     s.onload=()=>Tesseract.createWorker('eng',1,{workerPath:base+'/worker.min.js',corePath:base,langPath:base,gzip:true,
-      logger:m=>{if(m.status&&st.dataset.busy)st.textContent=m.status.replace(/^\w/,c=>c.toUpperCase())+(m.progress?` ${Math.round(m.progress*100)}%`:'')+'…'}}).then(res,rej);
+      logger:m=>{const st=ocrSt;if(m.status&&st&&st.dataset.busy)st.textContent=m.status.replace(/^\w/,c=>c.toUpperCase())+(m.progress?` ${Math.round(m.progress*100)}%`:'')+'…'}}).then(res,rej);
     s.onerror=()=>rej(new Error('Scanner files missing'));
     document.head.appendChild(s);
   });
@@ -350,23 +350,38 @@ function loadOcr(st){
   return ocr;
 }
 function parseLabel(t){
-  const T=t.replace(/[|]/g,' ').replace(/(\d)\s*[oO](?=\s*g\b)/g,'$10'),out={};
+  /* "(g)" is often read as "(9)"; drop unit brackets so they are not taken for values */
+  const T=t.replace(/[|]/g,' ').replace(/\(\s*[g9]\s*\)/gi,' ').replace(/(\d)\s*[oO](?=\s*g\b)/g,'$10'),out={};
   const N='(\\d{1,4}(?:[.,]\\d{1,3})?)';
   const m=re=>{const x=T.match(re);return x?x[1].replace(',','.'):null};
-  /* a nutrient: number after its name, unit g (often misread as 9) */
+  /* a nutrient: number after its name; note whether a "g" followed it */
   const nut=name=>{const x=T.match(new RegExp(name+'[^\\d\\n]{0,25}'+N+'\\s*(g\\b|9\\b)?','i'));if(!x)return null;
-    let v=x[1].replace(',','.');if(!x[2]&&/\.\d9$/.test(v))v=v.slice(0,-1);return v};
-  out.kcal=m(new RegExp(N+'\\s*k\\s*cal','i'));
-  if(!out.kcal){let kj=m(new RegExp(N+'\\s*kj','i'));if(kj&&/^\d\.\d{3}$/.test(kj))kj=kj.replace('.','');if(kj)out.kj=kj}
+    let v=x[1].replace(',','.');if(!x[2]&&/\.\d9$/.test(v))v=v.slice(0,-1);if(/^0\d$/.test(v))v='0.'+v[1];return{v,g:!!x[2]}};
+  /* energy: "380 kcal" (glare can cut it to "kca"), "Energy (kcal) 402", kJ only, or a bare number after Energy */
+  out.kcal=m(new RegExp(N+'\\s*k\\s*ca','i'))||m(new RegExp('(?:energy|energie|brennwert)\\s*\\(?\\s*kcal\\s*\\)?[^\\d\\n]{0,10}'+N,'i'));
+  if(!out.kcal){let kj=m(new RegExp(N+'\\s*kj','i'))||m(new RegExp('(?:energy|energie|brennwert)\\s*\\(?\\s*kj\\s*\\)?[^\\d\\n]{0,10}'+N,'i'));
+    if(kj&&/^\d\.\d{3}$/.test(kj))kj=kj.replace('.','');
+    if(kj)out.kj=kj;
+    else{const e=m(new RegExp('(?:energy|energie|brennwert)[^\\d\\n]{0,15}'+N,'i'));if(e&&+e>0&&+e<=900)out.kcal=e}}
   const kcal=out.kcal?+out.kcal:out.kj?out.kj/4.184:0;
-  /* a lost decimal point ("125" for 12.5) makes a value impossible: put it back */
-  const fix=v=>{if(v==null)return null;if(/^0\d$/.test(v))v='0.'+v[1];let n=+v;if(!/\./.test(v)&&n>=10&&(n>100||(kcal&&n*4>kcal*1.1)))n=n/10;return String(n)};
-  out.prot=fix(nut('(?:\\bproteins?\\b|eiwei\\S{0,2})'));
-  out.sug=fix(nut('(?:sugars?|zucker)\\b'));
-  out.fib=fix(nut('(?:fib(?:re|er)|ballaststoffe?)\\b'));
-  out.serv=/(?:per|pro|je)\s*100\s*g/i.test(T)?null:m(new RegExp('(?:serving\\s*size|per\\s*serving|portionsgr\\S*|pro\\s*portion|1\\s*portion)[^\\d\\n]{0,10}'+N+'\\s*g','i'));
-  /* protein and sugar together cannot give more calories than the food has: a lost decimal point again */
-  if(kcal&&out.sug&&out.prot&&(+out.sug+ +out.prot)*4>kcal*1.1&&!/\./.test(out.sug)&&+out.sug>=10)out.sug=String(out.sug/10);
+  const per100=/(?:per|pro|je)\s*100\s*g/i.test(T);
+  /* likely readings of a number, fewest corrections first: as read, a stray 9 from "g" removed, a lost decimal point put back */
+  const cands=r=>{if(!r)return[[null,0]];const L=[[r.v,0]];const add=(v,e)=>{if(v&&!L.some(c=>c[0]===v))L.push([v,e])};
+    const s9=!r.g&&/\d9$/.test(r.v.replace('.',''))&&r.v.length>1?r.v.slice(0,-1).replace(/[.]$/,''):null;
+    add(s9,1);
+    for(const [v,e] of [[r.v,0],[s9,1]])if(v&&!/\./.test(v)&&v.length>=2)add(v.slice(0,-1)+'.'+v.slice(-1),e+1);
+    return L};
+  const P=cands(nut('(?:\\bproteins?\\b|eiwei\\S{0,2})')),S=cands(nut('(?:sugars?|zucker)\\b')),F=cands(nut('(?:fib(?:re|er)|ballaststoffe?)\\b'));
+  /* keep the combination that is physically possible with the fewest corrections */
+  let best=null;
+  for(const [p,ep] of P)for(const [s,es] of S)for(const [f,ef] of F){
+    const vals=[p,s,f].filter(v=>v!=null).map(Number);
+    if(per100&&vals.some(v=>v>100))continue;
+    if(kcal&&((+p||0)*4+(+s||0)*4+(+f||0)*2)>kcal*1.12)continue;
+    const e=ep+es+ef;if(!best||e<best.e)best={p,s,f,e}}
+  if(!best)best={p:P[0][0],s:S[0][0],f:F[0][0]};
+  out.prot=best.p;out.sug=best.s;out.fib=best.f;
+  out.serv=per100?null:m(new RegExp('(?:serving\\s*size|per\\s*serving|portionsgr\\S*|pro\\s*portion|1\\s*portion)[^\\d\\n]{0,10}'+N+'\\s*g','i'));
   out.pack=m(new RegExp('(?:net\\s*(?:wt|weight|quantity|qty)|(?:netto)?f\\S?\\S?llmenge|nettogewicht|inhalt)[^\\d\\n]{0,12}'+N+'\\s*(?:g|9)\\b','i'));
   return out;
 }
@@ -380,7 +395,7 @@ function loadCanvas(file){
 /* cut out the chosen part, grey it and enlarge small crops so small print reads well */
 function cropOut(src,b){
   const sx=Math.round(b.x*src.width),sy=Math.round(b.y*src.height),sw=Math.max(8,Math.round(b.w*src.width)),sh=Math.max(8,Math.round(b.h*src.height));
-  const sc=Math.max(1,Math.min(3,1800/Math.max(sw,sh))),c=document.createElement('canvas');
+  const sc=Math.max(1,Math.min(4,2400/Math.max(sw,sh))),c=document.createElement('canvas');
   c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.filter='grayscale(1)';
   x.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/png'));
 }
@@ -432,6 +447,7 @@ async function scanPhoto(k,file){
       +`<details class="raw"><summary>Text the scanner saw</summary><pre>${esc(data.text||'(nothing)')}</pre></details>`;
     if(!got.length)st.className='status err';
     update(k);
+    if(got.length)$('res'+k).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
   }catch(e){delete st.dataset.busy;st.className='status err';st.textContent='Scanning failed: '+(e&&e.message||e)+'. You can still type the numbers.'}
 }
 
@@ -467,6 +483,7 @@ const refresh=()=>['a','b'].forEach(k=>$('p'+k)&&update(k));
 ['tGood','tOk'].forEach(id=>$(id).addEventListener('change',()=>{const g=num($('tGood').value),o=num($('tOk').value);if(g>0&&o>=0&&o<=g){cut={good:g,ok:o};store.set('pc.cut',cut);refresh()}else loadCut()}));
 $('reset').addEventListener('click',()=>{cut={...DEF};store.set('pc.cut',cut);loadCut();refresh()});
 loadCut();showGoal();refresh();
+setTimeout(()=>{(window.requestIdleCallback||(f=>f()))(()=>loadOcr().catch(()=>{}))},1500);
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
