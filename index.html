@@ -107,7 +107,14 @@ label small{font-weight:700;color:var(--grey)}
 input{font:inherit;font-size:19px;font-weight:800;width:100%;padding:12px 46px 12px 16px;border:2px solid transparent;border-radius:16px;background:var(--field);color:var(--ink);min-height:54px;font-variant-numeric:tabular-nums}
 input::placeholder{color:light-dark(#c8bfd3,#5b5169);font-weight:700}
 .in em{position:absolute;right:16px;font-style:normal;color:var(--grey);font-size:15px;font-weight:800;pointer-events:none}
-input:focus{outline:none;border-color:var(--coral);background:var(--card)}
+input:focus,textarea:focus{outline:none;border-color:var(--coral);background:var(--card)}
+textarea{font:inherit;font-size:15px;font-weight:700;line-height:1.45;width:100%;min-height:96px;padding:12px 16px;border:2px solid transparent;border-radius:16px;background:var(--field);color:var(--ink);resize:vertical}
+textarea::placeholder{color:light-dark(#b3a9c0,#6b6179);font-weight:700}
+.scan.small{min-height:46px;font-size:16px;margin:0 0 12px;box-shadow:0 4px 0 light-dark(#efdcd0,#14101b);background:var(--field);color:var(--ink)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tags:empty{display:none}
+.tag{font-size:14px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--field)}
+.tag.g{background:var(--goodsoft)}.tag.a{background:var(--oksoft)}.tag.b{background:var(--badsoft)}
+.ingst{font-size:14px;color:var(--grey);font-weight:700;margin:8px 4px 0}.ingst:empty{display:none}
 .seg{display:flex;background:var(--field);border-radius:999px;padding:5px;gap:4px}
 .seg button{flex:1;font:inherit;font-size:15px;font-weight:800;border:0;border-radius:999px;background:transparent;color:var(--grey);cursor:pointer;min-height:44px;padding:0 12px}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 6px light-dark(rgb(120 80 140/.15),rgb(0 0 0/.4))}
@@ -210,11 +217,11 @@ const money=(c,n)=>c+(c==='€'?n.toFixed(2):r1(n));
 const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.8"/></svg>';
 
 function goalG(){const w=num($('wt').value),g=num($('gpk').value);return w>0&&g>0?w*g:0}
-const IC={trap:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.7 2.3-4.8.2 1.6 1 2.6 2.2 3C11 9 11.5 6 12 3z"/>',sugar:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+const IC={ing:'<path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3"/><path d="M7.5 14h9"/>',trap:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.7 2.3-4.8.2 1.6 1 2.6 2.2 3C11 9 11.5 6 12 3z"/>',sugar:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
  fibre:'<path d="M5 20c0-9 6-15 15-15 0 9-6 15-14 15"/><path d="M5 20l9-9"/>',
  cost:'<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.6-.8-1.5-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-1.9-.4-2.5-1.2M12 6.5v1.5M12 16v1.5"/>',
  portion:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7.5c0-1.5 1.5-1.5 1.5-3M14 7.5c0-1.5 1.5-1.5 1.5-3"/>'};
-const icon=t=>{const k=/calorie-dense/i.test(t)?'trap':/sugar/i.test(t)?'sugar':/fibre/i.test(t)?'fibre':/cost/i.test(t)?'cost':'portion';return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`};
+const icon=t=>{const k=/protein from|sweeten|added sugar|palm|collagen/i.test(t)?'ing':/calorie-dense/i.test(t)?'trap':/sugar/i.test(t)?'sugar':/fibre/i.test(t)?'fibre':/cost/i.test(t)?'cost':'portion';return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`};
 /* bottom result bar: shows while every result card is off screen */
 const seen=new Set();
 function dock(){
@@ -253,6 +260,12 @@ const card=k=>`<section class="pack${k==='a'?' on':''}" id="p${k}">
    ${field('fib'+k,'Fibre','g','2',1)}
    ${field('eat'+k,'I\'ll eat','g','150',1)}
   </div>
+ </div>
+ <div class="card"><h3><span class="dot" style="background:var(--oksoft);color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5L5 18a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3L14 8V3"/></svg></span>Ingredients <small>filled in by the scan</small></h3>
+  <label class="scan small">${cam}Scan ingredients<input type="file" accept="image/*" capture="environment" id="ingf${k}"></label>
+  <textarea id="ing${k}" aria-label="Ingredients" placeholder="Scan the label and the list appears here. You can also paste or fix it."></textarea>
+  <div class="ingst" id="ingst${k}" aria-live="polite"></div>
+  <div class="tags" id="tags${k}"></div>
  </div>
  <div class="card"><h3><span class="dot" style="background:var(--sky);color:light-dark(#2f8fd8,#7cc4ff)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg></span>Price <small>optional</small></h3>
   <div class="fields">
@@ -296,11 +309,72 @@ function gauge(k,v){
    <g class="mk" style="transform-origin:${cx}px ${cy}px;transform:rotate(${ang}deg)"${on?'':' opacity="0"'}><circle cx="${cx-R}" cy="${cy}" r="14" fill="var(--card)" stroke="${col}" stroke-width="6"/></g>`;
 }
 
+
+/* ---- ingredients: pull the list out of the scanned text, then look for what matters ---- */
+function extractIng(t,loose){
+  const T=String(t||'').replace(/\r/g,'');
+  const m=T.match(/(?:ingredients?|zutaten|ingr[eé]dients)\s*[:;.]?\s*/i);
+  let s=m?T.slice(m.index+m[0].length):loose?T:null;
+  if(s==null)return null;
+  const end=s.search(/(?:nutrition(?:al)?\s*(?:info|facts|value|declaration)|n\S{1,2}hrwert|allerg|kann\s+spuren|may\s+contain|store\s+in|lagern|k\S{1,2}hl\s|mindestens\s+haltbar|best\s+before|net\s*(?:wt|weight|qty|quantity)|f\S?\S?llmenge|hergestellt|manufactured|packed\s+by|marketed\s+by)/i);
+  if(end>15)s=s.slice(0,end);
+  s=s.replace(/-\s*\n\s*(?=[a-zäöüß])/g,'').replace(/\s*\n\s*/g,' ').replace(/\s{2,}/g,' ').replace(/^[\s:;.,]+/,'').trim().slice(0,900);
+  return s.length>=8?s:null;
+}
+const PROT=[['whey',/\bwhey|molken\s*-?\s*(?:protein|eiwei|pulver)|\bmolke\b/i,0],
+ ['milk protein',/milk\s*protein|milchprotein|milcheiwei|\bcase?in|kasein|skimmed\s*milk|magermilch|milk\s*solids|\bquark|\bskyr|\bpaneer/i,0],
+ ['egg',/\begg|h\S{1,2}hner\s*-?\s*ei|\bvollei|eiklar|albumin/i,0],
+ ['meat or fish',/chicken|h\S{1,2}hnchen|\bbeef|\brind|\bpork|schwein|turkey|\bpute|\btuna|thunfisch|salmon|\blachs|\bfish|\bfisch/i,0],
+ ['soy',/\bsoy|\bsoja/i,1],['pea',/\bpea\s*protein|erbsen\s*-?\s*(?:protein|eiwei)/i,1],
+ ['wheat protein',/wheat\s*(?:protein|gluten)|weizen\s*(?:protein|eiwei|gluten)|\bgluten\b/i,1],
+ ['rice protein',/rice\s*protein|reis\s*(?:protein|eiwei)/i,1],['lentil or chickpea',/lentil|chickpea|linsen|kichererbse|\bdal\b|\bbesan|gram\s*flour/i,1],
+ ['collagen',/collagen|kollagen|gelatin/i,2]];
+const SWEET=[['sucralose',/sucralos/i],['aspartame',/aspartam/i],['acesulfame K',/acesulfam/i],['saccharin',/sac{1,2}harin/i],['cyclamate',/cyclamat/i],
+ ['stevia',/stevi/i],['erythritol',/erythrit/i,1],['xylitol',/xylit/i,1],['maltitol',/maltit/i,1],['sorbitol',/sorbit/i,1],['isomalt',/isomalt/i,1],
+ ['monk fruit',/monk\s*fruit|m\S{1,2}nchsfrucht|luo\s*han/i],['sweetener (E-number)',/\bE\s*-?\s*9(?:5\d|6[0-9])\b|\bE\s*-?\s*42[01]\b/i]];
+const SUGARS=[['glucose syrup',/gl[uy]?[ck]ose?\s*-?\s*(?:fru[ck]tose\s*-?\s*)?(?:syrup|sirup)/i],['dextrose',/dextros|traubenzucker/i],
+ ['fructose',/fru[ck]tose?(?!\s*-?\s*(?:syrup|sirup))\b/i],['maltodextrin',/maltodextrin/i],['honey',/\bhoney|\bhonig/i],['invert sugar',/invert\s*(?:sugar|zucker)/i],
+ ['syrup',/(?:corn|rice|agave|date|maple|reis|agaven|dattel|ahorn)\s*-?\s*(?:syrup|sirup)/i],['malt extract',/malt\s*extract|malzextrakt/i],['jaggery',/jaggery/i],
+ ['sugar',/\bsugar\b|(?:^|[\s,(;])(?:roh|rohr|kristall|braune[rn]?\s*|wei\S{1,2}er\s*)?zucker\b|sucrose|saccharose/i]];
+function analyseIng(t){
+  let T=String(t||'').toLowerCase();
+  if(T.trim().length<8)return null;
+  /* things that look like a match but are not: soy lecithin is an emulsifier, "sugar-free" is not sugar */
+  T=T.replace(/(?:soy|soja)\w*\s*-?\s*le[cz]ithin\w*|le[cz]ithin\w*\s*\(?\s*(?:soy|soja)\w*\)?/g,' emulsifier ')
+     .replace(/(?:no|without)\s+added\s+sugars?|sugar\s*-?\s*free|zuckerfrei|ohne\s+zucker\w*|gluten\s*-?\s*(?:free|frei)/g,' ');
+  /* split at commas that are not inside brackets, so we know each item's place in the list */
+  const parts=[];let d=0,cur='';for(const ch of T){if('([{'.includes(ch))d++;else if(')]}'.includes(ch))d=Math.max(0,d-1);if((ch===','||ch===';')&&d===0){parts.push(cur);cur=''}else cur+=ch}parts.push(cur);
+  const at=re=>parts.findIndex(p=>re.test(p));
+  const prot=PROT.map(([n,re,q])=>({n,q,i:at(re)})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i);
+  const sweet=SWEET.filter(([,re])=>re.test(T)).map(([n,,poly])=>({n,poly:!!poly}));
+  const sug=SUGARS.map(([n,re])=>({n,i:at(re)})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i);
+  const palm=/palm\s*-?\s*(?:oil|fat|kernel|olein|\S{1,2}l\b|fett|kern)/i.test(T);
+  return{prot,sweet,sug,palm,n:parts.filter(p=>p.trim()).length};
+}
+function ingFacts(a){
+  if(!a)return[];const f=[];
+  if(a.prot.length){const m=a.prot[0],names=a.prot.map(x=>x.n).slice(0,3).join(', ');
+    f.push([['g','a','b'][m.q],['Top','Good','Weak'][m.q],'Protein from '+names,
+      ['complete protein, builds muscle well','plant protein, good but a bit less effective than dairy, egg or meat','mostly collagen or gelatin, which barely helps build muscle'][m.q]])}
+  if(a.sug.length){const top=a.sug[0].i<=2;
+    f.push([top?'b':'a',String(a.sug.length),'Added sugar: '+a.sug.map(x=>x.n).join(', '),top?'near the top of the list, so a main ingredient':'further down the list, so smaller amounts'])}
+  if(a.sweet.length){const poly=a.sweet.some(x=>x.poly);
+    f.push(['a',String(a.sweet.length),'Sweetened with '+a.sweet.map(x=>x.n).join(', '),'no or few calories, fine now and then'+(poly?' · sugar alcohols can upset your stomach in larger amounts':'')])}
+  if(a.palm)f.push(['a','!','Palm fat','high in saturated fat'])
+  if(!a.sug.length&&!a.sweet.length&&a.n>=2)f.push(['g','✓','No added sugar or sweeteners','none found in the ingredients'])
+  return f;
+}
+function ingTags(k,a){
+  const t=[];if(a){a.prot.forEach(x=>t.push([['g','a','b'][x.q],x.n]));a.sug.forEach(x=>t.push([x.i<=2?'b':'a',x.n]));a.sweet.forEach(x=>t.push(['a',x.n]));if(a.palm)t.push(['a','palm fat'])}
+  $('tags'+k).innerHTML=t.map(([c,n])=>`<span class="tag ${c}">${esc(n)}</span>`).join('');
+}
+
 function update(k){
   const r=calc(k),res=$('res'+k),v=$('ver'+k);
   $('warn'+k).innerHTML='';$('facts'+k).innerHTML='';
   $('price'+k+'u').textContent=$('cur'+k).value;$('kcal'+k+'u').textContent=$('eu'+k).value==='kj'?'kJ':'kcal';
   $('servw'+k).hidden=$('col'+k).value!=='serv';
+  const ia=analyseIng($('ing'+k).value);ingTags(k,ia);
   if(!r){gauge(k,null);res.className='card res empty';v.textContent='Waiting for the label';$('meta'+k).textContent='Scan it, or type energy and protein below';compare();dock();return}
   const [cls,word]=G[level(r)];
   gauge(k,r.g100);
@@ -309,6 +383,7 @@ function update(k){
   $('meta'+k).innerHTML=`<b>${['Great pick!','It’s okay','Leave it on the shelf'][level(r)]}</b> · ${Math.round(r.pct)}% of calories from protein`;
   const fl=[];
   if(r.sugPct!=null){const p=Math.round(r.sugPct)+'%';fl.push(r.sugPct>=20?['b',p,'High sugar'+(grade(r.g100)<2?', verdict lowered':''),'of calories']:r.sugPct>=10?['a',p,'Some sugar','of calories']:['g',p,'Low sugar','of calories'])}
+  fl.push(...ingFacts(ia));
   if(r.fib100!=null)fl.push(r.fib100>=2?['g',r1(r.fib100)+' g','Good fibre','per 100 kcal']:['n',r1(r.fib100)+' g','Little fibre','per 100 kcal']);
   /* diet trap: looks high-protein per 100 g, but calorie-dense and weak per calorie (bars, cookies, granola, chips) */
   if(r.kcal100!=null&&r.p100>=10&&r.g100<cut.good&&r.kcal100>=250){
@@ -359,12 +434,14 @@ function loadOcr(st){if(st)ocrSt=st;
   return ocr;
 }
 function parseLabel(t){
+  /* leave out the ingredients list, so "milk protein (40%)" is not read as the protein amount */
+  {const h=t.search(/(?:ingredients?|zutaten)\s*[:;.]/i);if(h>=0){const rest=t.slice(h),e=rest.search(/(?:nutrition|n\S{1,2}hrwert|energy|energie|brennwert|allerg|kann\s+spuren|may\s+contain)/i);t=t.slice(0,h)+(e>15?rest.slice(e):'')}}
   /* "(g)" is often read as "(9)"; drop unit brackets so they are not taken for values */
   const T=t.replace(/[|]/g,' ').replace(/\(\s*[g9]\s*\)/gi,' ').replace(/(\d)\s*[oO](?=\s*g\b)/g,'$10'),out={};
   const N='(\\d{1,4}(?:[.,]\\d{1,3})?)';
   const m=re=>{const x=T.match(re);return x?x[1].replace(',','.'):null};
   /* a nutrient: number after its name; note whether a "g" followed it */
-  const nut=name=>{const x=T.match(new RegExp(name+'[^\\d\\n]{0,25}'+N+'\\s*(g\\b|9\\b)?','i'));if(!x)return null;
+  const nut=name=>{const x=T.match(new RegExp(name+'[^\\d\\n]{0,25}'+N+'(?![\\d.,]*\\s*%)\\s*(g\\b|9\\b)?','i'));if(!x)return null;
     let v=x[1].replace(',','.');if(!x[2]&&/\.\d9$/.test(v))v=v.slice(0,-1);if(/^0\d$/.test(v))v='0.'+v[1];return{v,g:!!x[2]}};
   /* energy: "380 kcal" (glare can cut it to "kca"), "Energy (kcal) 402", kJ only, or a bare number after Energy */
   out.kcal=m(new RegExp(N+'\\s*k\\s*ca','i'))||m(new RegExp('(?:energy|energie|brennwert)\\s*\\(?\\s*kcal\\s*\\)?[^\\d\\n]{0,10}'+N,'i'));
@@ -435,7 +512,8 @@ $('cbox').addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX
   box={x,y,w,h};placeBox()});
 ['pointerup','pointercancel'].forEach(t=>$('cbox').addEventListener(t,()=>{drag=null}));
 
-async function scanPhoto(k,file){
+async function scanPhoto(k,file,mode){
+  if(mode==='ing')return scanIng(k,file);
   const st=$('st'+k);st.className='status';
   let src;try{src=await loadCanvas(file)}catch(e){st.className='status err';st.textContent=e.message+'. You can still type the numbers.';return}
   loadOcr(st).catch(()=>{});
@@ -455,9 +533,36 @@ async function scanPhoto(k,file){
     st.innerHTML=(got.length?`✓ Read ${esc(got.join(', '))}. Check them against the pack.`:'Could not find the numbers. Try again with the box tighter around the nutrition table, or type them in.')
       +`<details class="raw"><summary>Text the scanner saw</summary><pre>${esc(data.text||'(nothing)')}</pre></details>`;
     if(!got.length)st.className='status err';
+    const ing=extractIng(data.text);
+    if(ing){$('ing'+k).value=ing;$('ingst'+k).textContent='✓ Read from the same photo. Check it against the pack.'}
     update(k);
+    if(!ing)findIngWhole(k,w,pick);
     if(got.length)$('res'+k).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
   }catch(e){delete st.dataset.busy;st.className='status err';st.textContent='Scanning failed: '+(e&&e.message||e)+'. You can still type the numbers.'}
+}
+
+/* ingredients were not inside the crop box: look in the whole photo in the background */
+async function findIngWhole(k,w,pick){
+  const is=$('ingst'+k),whole=pick.box.w>.97&&pick.box.h>.97;
+  if(whole){if(!$('ing'+k).value.trim())is.textContent='No ingredients list in this photo. Tap Scan ingredients to take one of it.';return}
+  is.textContent='Looking for the ingredients in the rest of the photo…';
+  try{const {data}=await w.recognize(await cropOut(pick.canvas,{x:0,y:0,w:1,h:1}));const ing=extractIng(data.text);
+    if(ing){$('ing'+k).value=ing;is.textContent='✓ Found in the photo. Check it against the pack.';update(k)}
+    else is.textContent=$('ing'+k).value.trim()?'':'No ingredients list in this photo. Tap Scan ingredients to take one of it.'}
+  catch(e){is.textContent=''}
+}
+async function scanIng(k,file){
+  const is=$('ingst'+k);
+  let src;try{src=await loadCanvas(file)}catch(e){is.textContent=e.message;return}
+  loadOcr(is).catch(()=>{});
+  const pick=await openCrop(src);if(!pick)return;
+  is.dataset.busy='1';is.textContent='Getting the scanner ready…';
+  try{const [w,img]=await Promise.all([loadOcr(is),cropOut(pick.canvas,pick.box)]);is.textContent='Reading the ingredients…';
+    const {data}=await w.recognize(img);delete is.dataset.busy;
+    const ing=extractIng(data.text,true);
+    if(ing){$('ing'+k).value=ing;is.textContent='✓ Read the ingredients. Check them against the pack.';update(k)}
+    else is.textContent='Could not read any text. Try again closer, with the box around the list.'}
+  catch(e){delete is.dataset.busy;is.textContent='Scanning failed: '+(e&&e.message||e)}
 }
 
 function wire(k){
@@ -466,6 +571,8 @@ function wire(k){
   ['kcal','prot','sug','fib','eat','price','pack','serv','eu','col','cur'].forEach(id=>$(id+k).addEventListener('input',()=>update(k)));
   io.observe($('res'+k));
   ['file','gal'].forEach(n=>$(n+k).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scanPhoto(k,f)}));
+  $('ingf'+k).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scanPhoto(k,f,'ing')});
+  $('ing'+k).addEventListener('input',()=>{$('ingst'+k).textContent='';update(k)});
   update(k);
 }
 function showTab(k){['a','b'].forEach(x=>$('p'+x)&&$('p'+x).classList.toggle('on',x===k));document.querySelectorAll('#tabseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))}
@@ -477,7 +584,7 @@ function setTwo(on){
 }
 
 $('packs').innerHTML=card('a');wire('a');
-$('cleara').addEventListener('click',()=>{$('pa').querySelectorAll('input[inputmode]').forEach(i=>i.value='');setSeg('eua','kcal');setSeg('cola','100');$('sta').textContent='';update('a')});
+$('cleara').addEventListener('click',()=>{$('pa').querySelectorAll('input[inputmode],textarea').forEach(i=>i.value='');$('ingsta').textContent='';setSeg('eua','kcal');setSeg('cola','100');$('sta').textContent='';update('a')});
 $('cmp').addEventListener('click',()=>{setTwo(true);scrollTo({top:0,behavior:'smooth'})});
 $('tabseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.v)});
 
