@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Protein check</title>
-<meta name="claude:search" content="An offline protein quality checker for packaged food. You type the calories and protein from a pack's nutrition label and it shows grams of protein per 100 calories, the share of calories from protein, and a buy, maybe or skip verdict against cut-offs you can change. It can also scan a pasted ingredients list for protein sources. Black and white with a red accent, like a nutrition label calculator.">
+<meta name="claude:search" content="An offline protein quality checker for packaged food. You photograph or type the calories, protein, sugar and fibre from a pack's nutrition label and it shows grams of protein per 100 calories, a buy, maybe or skip verdict, sugar and fibre flags and the cost per 10 g of protein. Two packs can be compared side by side. Black and white with a red accent, like a nutrition label calculator.">
 <meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Protein">
@@ -16,80 +16,70 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
 header{border-top:8px solid var(--ink);padding-top:12px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 h1{font-size:34px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02em}
-h2{font-size:20px;margin:32px 0 8px;font-weight:800;border-top:3px solid var(--ink);padding-top:8px}
-.sub{color:var(--grey);margin:6px 0 18px;font-size:15px}
+h2{font-size:22px;margin:0;font-weight:900}
+.sub{color:var(--grey);margin:6px 0 18px;font-size:15px;max-width:640px}
 label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
-input,textarea,select{font:inherit;font-size:16px;width:100%;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);min-height:48px}
-input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
-.row{display:flex;gap:8px}.row input{flex:1}.row select{width:auto;flex:none}
-.full{margin-bottom:12px}
-.result{border:3px solid var(--ink);border-radius:14px;padding:18px;margin:8px 0 12px}
+label small{font-weight:400;color:var(--grey)}
+input,textarea,select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);min-height:48px}
+input:focus,textarea:focus,select:focus,button:focus-visible,.scan:focus-within{outline:3px solid var(--red);outline-offset:1px}
+.packs{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.packs.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.pack{border-top:3px solid var(--ink);padding-top:10px}
+.packhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.row{display:flex;gap:6px}.row input{flex:1}.row select{width:auto;flex:none}
+.full{margin-bottom:10px}
+.result{border:3px solid var(--ink);border-radius:14px;padding:16px;margin:4px 0 12px}
 .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.num{font-size:72px;font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.unit{font-size:16px;color:var(--grey);font-weight:600}
+.num{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.unit{font-size:15px;color:var(--grey);font-weight:600}
 .verdict{display:inline-block;margin-top:10px;font-weight:900;font-size:22px;padding:6px 14px;border-radius:999px;color:#fff;background:var(--grey)}
+.v-good,.v-ok,.v-bad{color:light-dark(#fff,#0e0e0e)}
 .v-good{background:var(--good)}.v-ok{background:var(--ok)}.v-bad{background:var(--bad)}
-:root .v-good,:root .v-ok,:root .v-bad{color:light-dark(#fff,#0e0e0e)}
-.meta{color:var(--grey);font-size:15px;margin-top:10px}
-.scale{position:relative;height:14px;border-radius:7px;margin:18px 0 6px;display:flex;overflow:hidden}
-.scale span{height:100%}
-.pin{position:absolute;top:-6px;width:4px;height:26px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .2s}
+.meta{color:var(--grey);font-size:15px;margin-top:8px}
+.scale{height:12px;border-radius:6px;margin:16px 0 6px;display:flex;overflow:hidden}
 .scalewrap{position:relative}
+.pin{position:absolute;top:-6px;width:4px;height:24px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .2s}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--grey)}
+.cost{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:15px}
+.cost b{font-size:22px;font-weight:900}
 .warn{background:light-dark(#fff1f3,#2a0d12);border-left:4px solid var(--red);padding:10px 12px;border-radius:6px;font-size:15px;margin-top:12px}
-button{font:inherit;font-weight:800;min-height:48px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button,.scan{font:inherit;font-weight:800;min-height:48px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button.ghost{background:transparent;color:var(--ink)}
+.scan{margin:0}.scan input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.scan svg{width:20px;height:20px}
+.status{font-size:14px;color:var(--grey);margin:-4px 0 10px;min-height:1em}
+.status.err{color:var(--bad)}
 .btns{display:flex;gap:10px;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font-size:14px;padding:4px 10px;border-radius:999px;border:2px solid var(--line)}
-.chip.g{border-color:var(--good)}.chip.b{border-color:var(--bad)}
-ul{list-style:none;padding:0;margin:0}
-li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-li .dot{width:14px;height:14px;border-radius:50%;flex:none}
-li .name{flex:1;font-weight:700}
-li .name small{display:block;font-weight:400;color:var(--grey);font-size:14px}
-li .g100{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
-li button{min-height:44px;padding:0 12px;font-size:14px}
-.empty{color:var(--grey)}
+.chip.g{border-color:var(--good)}.chip.a{border-color:var(--ok)}.chip.b{border-color:var(--bad)}
+.vs{border:3px solid var(--red);border-radius:14px;padding:14px 16px;margin-top:20px}
+.vs h2{margin-bottom:8px}
+.vs ul{list-style:none;padding:0;margin:0}
+.vs li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.vs li:last-child{border:0}
+.vs li b{font-weight:900}
+.top{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
 details{margin-top:28px;border-top:3px solid var(--ink);padding-top:8px}
 summary{font-weight:800;font-size:18px;cursor:pointer;min-height:44px;display:flex;align-items:center}
-.help{font-size:15px;color:var(--grey)}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.on{opacity:1}
+.help{font-size:15px;color:var(--grey);max-width:640px}
+pre{white-space:pre-wrap;font-size:13px;background:var(--field);padding:10px;border-radius:8px;max-height:200px;overflow:auto}
+.raw{margin-top:6px;border:0;padding:0}.raw summary{font-size:14px;font-weight:600;color:var(--grey);min-height:32px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <header><h1>Protein check</h1><span class="unit">works offline</span></header>
-<p class="sub">Copy the numbers from the nutrition table on the back of the pack. Use the same column for both: per 100 g or per serving.</p>
+<p class="sub">Photograph the nutrition table on the back of the pack, or type the numbers. Use one column for everything: per 100 g or per serving.</p>
 
-<form id="f" autocomplete="off">
-  <div class="grid">
-    <div><label for="kcal">Energy</label>
-      <div class="row"><input id="kcal" inputmode="decimal" placeholder="120"><select id="eu" aria-label="Energy unit"><option value="kcal">kcal</option><option value="kj">kJ</option></select></div></div>
-    <div><label for="prot">Protein (g)</label><input id="prot" inputmode="decimal" placeholder="10"></div>
-  </div>
-
-  <div class="result" aria-live="polite">
-    <div class="big"><span class="num" id="num">–</span><span class="unit">g protein per 100 kcal</span></div>
-    <div id="verdict" class="verdict">Enter numbers</div>
-    <div class="meta" id="meta">&nbsp;</div>
-    <div class="scalewrap"><div class="scale" id="scale"></div><div class="pin" id="pin" style="left:0;display:none"></div></div>
-    <div class="ticks" id="ticks"></div>
-    <div id="warn"></div>
-  </div>
-
-  <div class="full"><label for="ingr">Ingredients (optional)</label><textarea id="ingr" rows="3" placeholder="Paste or type the ingredients list"></textarea>
-    <div class="chips" id="chips"></div></div>
-
-  <div class="btns"><button type="button" class="ghost" id="clear">Clear</button></div>
-</form>
-
+<div class="top"><button type="button" class="ghost" id="cmp">Compare with another pack</button></div>
+<div class="packs" id="packs"></div>
+<div id="vs"></div>
 
 <details>
   <summary>My cut-offs</summary>
@@ -98,16 +88,15 @@ summary{font-weight:800;font-size:18px;cursor:pointer;min-height:44px;display:fl
     <div><label for="tGood">Buy if at least</label><input id="tGood" inputmode="decimal"></div>
     <div><label for="tOk">Maybe if at least</label><input id="tOk" inputmode="decimal"></div>
   </div>
-  <p class="help">Below the “maybe” number the verdict is “Skip”.</p>
+  <p class="help">Below the “maybe” number the verdict is “Skip”. If sugar gives 20% or more of the calories, the verdict drops one step, since sugar works against fat loss.</p>
   <button type="button" class="ghost" id="reset">Reset to 10 and 6</button>
 </details>
 
 <details>
   <summary>Install on your phone</summary>
-  <p class="help"><b>Android (Chrome):</b> open the page, tap ⋮ then “Add to Home screen” or “Install app”.<br><b>iPhone (Safari):</b> open the page, tap Share then “Add to Home Screen”.<br>Open it once while online; after that it works with no internet.</p>
+  <p class="help"><b>Android (Chrome):</b> open the page, tap ⋮ then “Add to Home screen” or “Install app”.<br><b>iPhone (Safari):</b> open the page, tap Share then “Add to Home Screen”.<br>Open it once while online and wait a few seconds; after that it works with no internet, label scanning included.</p>
 </details>
 </main>
-<div class="toast" id="toast"></div>
 
 <script>
 {
@@ -115,64 +104,199 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const DEF={good:10,ok:6};
 let cut=store.get('pc.cut',DEF);
-const num=s=>{const n=parseFloat(String(s).replace(',','.'));return isFinite(n)?n:NaN};
+const num=s=>{const n=parseFloat(String(s??'').replace(',','.'));return isFinite(n)?n:NaN};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>n>=10?n.toFixed(1):n.toFixed(1);
+const r1=n=>(Math.round(n*10)/10).toString();
+const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>';
 
-const calc=(e,unit,p)=>{const kcal=unit==='kj'?e/4.184:e;if(!(kcal>0)||!(p>=0))return null;return{kcal,p,g100:p/kcal*100,pct:p*4/kcal*100}};
-const grade=g=>g>=cut.good?['good','Buy']:g>=cut.ok?['ok','Maybe']:['bad','Skip'];
+const card=k=>`<section class="pack" id="p${k}">
+ <div class="packhead"><h2>${k==='a'?'Pack A':'Pack B'}</h2>
+  <label class="scan" tabindex="-1">${cam}Scan label<input type="file" accept="image/*" capture="environment" id="file${k}"></label></div>
+ <div class="status" id="st${k}" aria-live="polite"></div>
+ <div class="grid">
+  <div><label for="kcal${k}">Energy</label><div class="row"><input id="kcal${k}" inputmode="decimal" placeholder="120"><select id="eu${k}" aria-label="Energy unit"><option value="kcal">kcal</option><option value="kj">kJ</option></select></div></div>
+  <div><label for="prot${k}">Protein (g)</label><input id="prot${k}" inputmode="decimal" placeholder="10"></div>
+  <div><label for="sug${k}">Sugar (g) <small>optional</small></label><input id="sug${k}" inputmode="decimal"></div>
+  <div><label for="fib${k}">Fibre (g) <small>optional</small></label><input id="fib${k}" inputmode="decimal"></div>
+ </div>
+ <div class="result" aria-live="polite">
+  <div class="big"><span class="num" id="num${k}">–</span><span class="unit">g protein per 100 kcal</span></div>
+  <div id="ver${k}" class="verdict">Enter numbers</div>
+  <div class="meta" id="meta${k}">&nbsp;</div>
+  <div class="scalewrap"><div class="scale" id="scale${k}"></div><div class="pin" id="pin${k}" style="display:none"></div></div>
+  <div class="ticks" id="ticks${k}"></div>
+  <div class="chips" id="flags${k}"></div>
+  <div class="cost" id="cost${k}"></div>
+  <div id="warn${k}"></div>
+ </div>
+ <div class="grid">
+  <div><label for="price${k}">Price (₹) <small>optional</small></label><input id="price${k}" inputmode="decimal" placeholder="99"></div>
+  <div><label for="pack${k}">Pack size (g)</label><input id="pack${k}" inputmode="decimal" placeholder="200"></div>
+  <div><label for="col${k}">Numbers are per</label><select id="col${k}"><option value="100">100 g</option><option value="serv">serving</option></select></div>
+  <div id="servw${k}" hidden><label for="serv${k}">Serving size (g)</label><input id="serv${k}" inputmode="decimal" placeholder="30"></div>
+ </div>
+ <div class="full"><label for="ingr${k}">Ingredients <small>optional</small></label><textarea id="ingr${k}" rows="3" placeholder="Paste or type the ingredients list"></textarea>
+  <div class="chips" id="chips${k}"></div></div>
+ <div class="btns"><button type="button" class="ghost" id="clear${k}">Clear</button>${k==='b'?'<button type="button" class="ghost" id="closeb">Remove pack B</button>':''}</div>
+</section>`;
+
+const calc=k=>{
+  const e=num($('kcal'+k).value),p=num($('prot'+k).value);
+  const kcal=$('eu'+k).value==='kj'?e/4.184:e;
+  if(!(kcal>0)||!(p>=0))return null;
+  const r={kcal,p,g100:p/kcal*100,pct:p*4/kcal*100};
+  const s=num($('sug'+k).value),f=num($('fib'+k).value);
+  if(s>=0)r.sugPct=s*4/kcal*100,r.sug=s;
+  if(f>=0)r.fib100=f/kcal*100;
+  const price=num($('price'+k).value),pack=num($('pack'+k).value);
+  const per=$('col'+k).value==='100'?100:num($('serv'+k).value);
+  if(price>0&&pack>0&&per>0&&p>0){r.protPack=p*pack/per;r.rs10=price/r.protPack*10}
+  return r;
+};
+const grade=g=>g>=cut.good?0:g>=cut.ok?1:2;
+const G=[['good','Buy'],['ok','Maybe'],['bad','Skip']];
+const level=r=>{let l=grade(r.g100);if(r.sugPct>=20)l=Math.min(2,l+1);return l};
+
+function scale(k){
+  const max=Math.max(cut.good*1.6,cut.good+4);
+  $('scale'+k).innerHTML=`<span style="width:${cut.ok/max*100}%;background:var(--bad)"></span><span style="width:${(cut.good-cut.ok)/max*100}%;background:var(--ok)"></span><span style="flex:1;background:var(--good)"></span>`;
+  $('ticks'+k).innerHTML=`<span>0</span><span>${cut.ok}</span><span>${cut.good}</span><span>${Math.round(max)}+</span>`;
+  return max;
+}
+
+function update(k){
+  const r=calc(k),max=scale(k),v=$('ver'+k),pin=$('pin'+k);
+  $('warn'+k).innerHTML='';$('flags'+k).innerHTML='';$('cost'+k).innerHTML='';
+  if(!r){$('num'+k).textContent='–';v.className='verdict';v.textContent='Enter numbers';$('meta'+k).innerHTML='&nbsp;';pin.style.display='none';compare();return}
+  const [cls,word]=G[level(r)];
+  $('num'+k).textContent=r1(r.g100);
+  v.className='verdict v-'+cls;v.textContent=word;
+  $('meta'+k).textContent=`${Math.round(r.pct)}% of calories from protein · ${Math.round(r.kcal)} kcal, ${r.p} g protein`;
+  pin.style.display='';pin.style.left=Math.min(r.g100/max,1)*100+'%';
+  const fl=[];
+  if(r.sugPct!=null)fl.push(r.sugPct>=20?['b',`High sugar · ${Math.round(r.sugPct)}% of calories`+(grade(r.g100)<2?' (verdict lowered)':'')]:r.sugPct>=10?['a',`Some sugar · ${Math.round(r.sugPct)}% of calories`]:['g',`Low sugar · ${Math.round(r.sugPct)}% of calories`]);
+  if(r.fib100!=null)fl.push(r.fib100>=2?['g',`Good fibre · ${r1(r.fib100)} g per 100 kcal`]:['',`Little fibre · ${r1(r.fib100)} g per 100 kcal`]);
+  $('flags'+k).innerHTML=fl.map(([c,t])=>`<span class="chip ${c}">${esc(t)}</span>`).join('');
+  if(r.rs10!=null)$('cost'+k).innerHTML=`<b>₹${r1(r.rs10)}</b> per 10 g protein · ${Math.round(r.protPack)} g protein in the pack`;
+  else if(num($('price'+k).value)>0)$('cost'+k).innerHTML=`<span class="unit">Add the pack size${$('col'+k).value==='serv'?' and serving size':''} to see the cost per 10 g of protein.</span>`;
+  if(r.p*4>r.kcal*1.08)$('warn'+k).innerHTML='<div class="warn">Protein gives more calories than the total. Check that both numbers come from the same column, and the energy unit (kcal or kJ).</div>';
+  if(r.sug*4>r.kcal*1.08)$('warn'+k).innerHTML+='<div class="warn">Sugar looks too high for the calories. Check the column.</div>';
+  compare();
+}
 
 const GOOD=['whey','casein','milk protein','milk solids','skimmed milk','milk','egg','soy protein','soya protein','soy','soya','pea protein','chicken','fish','tuna','paneer','cheese','yoghurt','yogurt','curd','quark','beef','turkey','lentil','chickpea','tofu','seitan','wheat gluten','rice protein','hemp protein'];
-const LOW=['collagen','gelatin','gelatine','hydrolysed collagen'];
-const SUG=['sugar','glucose','fructose','maltodextrin','syrup','dextrose','sucrose'];
+const LOW=['collagen','gelatin','gelatine'];
+const SUG=['sugar','glucose','fructose','maltodextrin','syrup','dextrose','sucrose','jaggery'];
 function scan(t){
   t=t.toLowerCase().replace(/(soya?|sunflower)\s+lecithin|milk chocolate|milk flavou?r/g,' ');if(!t.trim())return'';
-  const parts=t.split(/[,;()\[\]]/).map(s=>s.trim()).filter(Boolean);
-  const found=[],seen=new Set();
-  for(const w of GOOD)if(t.includes(w)&&![...seen].some(s=>s.includes(w)))seen.add(w),found.push(['g',w]);
+  const parts=t.split(/[,;()\[\]]/).map(s=>s.trim()).filter(Boolean),found=[],seen=[];
+  for(const w of GOOD)if(t.includes(w)&&!seen.some(s=>s.includes(w)))seen.push(w),found.push(['g',w]);
   for(const w of LOW)if(t.includes(w))found.push(['b',w+' (incomplete protein)']);
-  const first=parts[0]||'';
-  if(SUG.some(s=>first.includes(s)))found.push(['b','sugar is the first ingredient']);
+  if(SUG.some(s=>(parts[0]||'').includes(s)))found.push(['b','sugar is the first ingredient']);
   if(!found.length)found.push(['','no clear protein source found']);
   return found.map(([c,w])=>`<span class="chip ${c}">${esc(w)}</span>`).join('');
 }
 
-function drawScale(){
-  const max=Math.max(cut.good*1.6,cut.good+4);
-  const a=cut.ok/max*100,b=(cut.good-cut.ok)/max*100;
-  $('scale').innerHTML=`<span style="width:${a}%;background:var(--bad)"></span><span style="width:${b}%;background:var(--ok)"></span><span style="flex:1;background:var(--good)"></span>`;
-  $('ticks').innerHTML=`<span>0</span><span>${cut.ok}</span><span>${cut.good}</span><span>${Math.round(max)}+</span>`;
-  return max;
+function compare(){
+  const box=$('vs');
+  if(!$('pb')){box.innerHTML='';return}
+  const a=calc('a'),b=calc('b');
+  if(!a||!b){box.innerHTML='<div class="vs"><h2>A vs B</h2><p class="help">Fill in energy and protein for both packs to see which wins.</p></div>';return}
+  const rows=[],win=(x,y,hi)=>Math.abs(x-y)<1e-9?'Tie':(hi?x>y:x<y)?'A':'B';
+  rows.push(['More protein per calorie',win(a.g100,b.g100,true),`A ${r1(a.g100)} · B ${r1(b.g100)} g per 100 kcal`]);
+  if(a.sugPct!=null&&b.sugPct!=null)rows.push(['Less sugar',win(a.sugPct,b.sugPct,false),`A ${Math.round(a.sugPct)}% · B ${Math.round(b.sugPct)}% of calories`]);
+  if(a.fib100!=null&&b.fib100!=null)rows.push(['More fibre',win(a.fib100,b.fib100,true),`A ${r1(a.fib100)} · B ${r1(b.fib100)} g per 100 kcal`]);
+  if(a.rs10!=null&&b.rs10!=null)rows.push(['Cheaper protein',win(a.rs10,b.rs10,false),`A ₹${r1(a.rs10)} · B ₹${r1(b.rs10)} per 10 g`]);
+  const sa=rows.filter(r=>r[1]==='A').length,sb=rows.filter(r=>r[1]==='B').length;
+  const la=level(a),lb=level(b);
+  const pick=la!==lb?(la<lb?'A':'B'):sa!==sb?(sa>sb?'A':'B'):null;
+  box.innerHTML=`<div class="vs"><h2>${pick?'Pack '+pick+' is the better buy':'Too close to call'}</h2><ul>${rows.map(([l,w,d])=>`<li><span>${esc(l)}<br><span class="unit">${esc(d)}</span></span><b>${w==='Tie'?'Tie':'Pack '+w}</b></li>`).join('')}</ul></div>`;
 }
 
-function update(){
-  const r=calc(num($('kcal').value),$('eu').value,num($('prot').value));
-  const max=drawScale(),v=$('verdict'),pin=$('pin');
-  $('warn').innerHTML='';
-  if(!r){$('num').textContent='–';v.className='verdict';v.textContent='Enter numbers';$('meta').innerHTML='&nbsp;';pin.style.display='none';return null}
-  const [cls,word]=grade(r.g100);
-  $('num').textContent=fmt(r.g100);
-  v.className='verdict v-'+cls;v.textContent=word;
-  $('meta').textContent=`${Math.round(r.pct)}% of calories from protein · ${Math.round(r.kcal)} kcal, ${r.p} g protein`;
-  pin.style.display='';pin.style.left=Math.min(r.g100/max,1)*100+'%';
-  if(r.p*4>r.kcal*1.08)$('warn').innerHTML='<div class="warn">Protein gives more calories than the total. Check that both numbers come from the same column, and the energy unit (kcal or kJ).</div>';
-  return r;
+/* ---- label scanning (offline OCR) ---- */
+let ocr=null;const base=new URL('ocr',location.href).href;
+function loadOcr(st){
+  if(ocr)return ocr;
+  ocr=new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src='ocr/tesseract.min.js';
+    s.onload=()=>Tesseract.createWorker('eng',1,{workerPath:base+'/worker.min.js',corePath:base,langPath:base,gzip:true,
+      logger:m=>{if(m.status&&st.dataset.busy)st.textContent=m.status.replace(/^\w/,c=>c.toUpperCase())+(m.progress?` ${Math.round(m.progress*100)}%`:'')+'…'}}).then(res,rej);
+    s.onerror=()=>rej(new Error('Scanner files missing'));
+    document.head.appendChild(s);
+  });
+  ocr.catch(()=>{ocr=null});
+  return ocr;
+}
+function shrink(file){
+  return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{const m=2000,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.3)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(res,'image/png')};
+    im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Could not open that photo'))};im.src=u});
+}
+function parseLabel(t){
+  const T=t.replace(/[|]/g,' ').replace(/(\d)\s*[oO](?=\s*g\b)/g,'$10'),out={};
+  const N='(\\d{1,4}(?:[.,]\\d{1,3})?)';
+  const m=re=>{const x=T.match(re);return x?x[1].replace(',','.'):null};
+  /* a nutrient: number after its name, unit g (often misread as 9) */
+  const nut=name=>{const x=T.match(new RegExp(name+'[^\\d\\n]{0,25}'+N+'\\s*(g\\b|9\\b)?','i'));if(!x)return null;
+    let v=x[1].replace(',','.');if(!x[2]&&/\.\d9$/.test(v))v=v.slice(0,-1);return v};
+  out.kcal=m(new RegExp(N+'\\s*k\\s*cal','i'));
+  if(!out.kcal){const kj=m(new RegExp(N+'\\s*kj','i'));if(kj)out.kj=kj}
+  const kcal=out.kcal?+out.kcal:out.kj?out.kj/4.184:0;
+  /* a lost decimal point ("125" for 12.5) makes a value impossible: put it back */
+  const fix=v=>{if(v==null)return null;let n=+v;if(!/\./.test(v)&&n>=10&&(n>100||(kcal&&n*4>kcal*1.1)))n=n/10;return String(n)};
+  out.prot=fix(nut('\\bproteins?\\b'));
+  out.sug=fix(nut('sugars?\\b'));
+  out.fib=fix(nut('fib(?:re|er)\\b'));
+  out.serv=/per\s*100\s*g/i.test(T)?null:m(new RegExp('serving\\s*size[^\\d\\n]{0,10}'+N+'\\s*g','i'));
+  out.pack=m(new RegExp('net\\s*(?:wt|weight|quantity|qty)[^\\d\\n]{0,12}'+N+'\\s*g','i'));
+  const ing=T.match(/ingredients?\s*[:\-]?\s*([\s\S]{8,700}?)(?:\n\s*\n|allergen|contains|nutrition|$)/i);
+  if(ing)out.ingr=ing[1].replace(/\s*\n\s*/g,' ').trim();
+  return out;
+}
+async function scanPhoto(k,file){
+  const st=$('st'+k);st.className='status';st.dataset.busy='1';
+  st.textContent='Getting the scanner ready… (first time takes a few seconds)';
+  try{
+    const [w,img]=await Promise.all([loadOcr(st),shrink(file)]);
+    st.textContent='Reading the label…';
+    const {data}=await w.recognize(img);
+    const o=parseLabel(data.text),got=[];
+    const set=(id,v,name)=>{if(v!=null){$(id+k).value=v;got.push(name)}};
+    if(o.kcal){set('kcal',o.kcal,'energy');$('eu'+k).value='kcal'}else if(o.kj){set('kcal',o.kj,'energy');$('eu'+k).value='kj'}
+    set('prot',o.prot,'protein');set('sug',o.sug,'sugar');set('fib',o.fib,'fibre');set('pack',o.pack,'pack size');
+    if(o.serv){$('col'+k).value='serv';set('serv',o.serv,'serving size');servVis(k)}
+    if(o.ingr){$('ingr'+k).value=o.ingr;$('chips'+k).innerHTML=scan(o.ingr);got.push('ingredients')}
+    delete st.dataset.busy;
+    st.innerHTML=(got.length?`Read ${esc(got.join(', '))}. Check the numbers against the pack.`:'Could not find the numbers. Try a closer, sharper photo of just the nutrition table, or type them in.')
+      +`<details class="raw"><summary>Text the scanner saw</summary><pre>${esc(data.text||'(nothing)')}</pre></details>`;
+    if(!got.length)st.className='status err';
+    update(k);
+  }catch(e){delete st.dataset.busy;st.className='status err';st.textContent='Scanning failed: '+(e&&e.message||e)+'. You can still type the numbers.'}
 }
 
+function servVis(k){$('servw'+k).hidden=$('col'+k).value!=='serv'}
+function wire(k){
+  ['kcal','prot','sug','fib','price','pack','serv','eu','col'].forEach(id=>$(id+k).addEventListener('input',()=>{servVis(k);update(k)}));
+  $('ingr'+k).addEventListener('input',()=>{$('chips'+k).innerHTML=scan($('ingr'+k).value)});
+  $('file'+k).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scanPhoto(k,f)});
+  $('clear'+k).addEventListener('click',()=>{$('p'+k).querySelectorAll('input:not([type=file]),textarea').forEach(i=>i.value='');$('eu'+k).value='kcal';$('col'+k).value='100';servVis(k);$('chips'+k).innerHTML='';$('st'+k).textContent='';update(k)});
+  update(k);
+}
+function setTwo(on){
+  const packs=$('packs');
+  if(on&&!$('pb')){packs.insertAdjacentHTML('beforeend',card('b'));wire('b');$('closeb').addEventListener('click',()=>setTwo(false))}
+  if(!on&&$('pb'))$('pb').remove();
+  packs.classList.toggle('two',on);$('cmp').hidden=on;compare();
+}
 
-let tt;
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
-function loadCut(){$('tGood').value=cut.good;$('tOk').value=cut.ok}
-function saveCut(){const g=num($('tGood').value),o=num($('tOk').value);if(g>0&&o>=0&&o<=g){cut={good:g,ok:o};store.set('pc.cut',cut);update()}}
-
-['kcal','prot','eu'].forEach(id=>$(id).addEventListener('input',update));
-$('ingr').addEventListener('input',()=>{$('chips').innerHTML=scan($('ingr').value)});
-['tGood','tOk'].forEach(id=>$(id).addEventListener('change',saveCut));
-$('reset').addEventListener('click',()=>{cut={...DEF};store.set('pc.cut',cut);loadCut();update()});
-$('clear').addEventListener('click',()=>{$('f').reset();$('chips').innerHTML='';update();$('kcal').focus()});
-$('f').addEventListener('submit',e=>e.preventDefault());
-
-loadCut();update();
+$('packs').innerHTML=card('a');wire('a');
+$('cmp').addEventListener('click',()=>{setTwo(true);$('kcalb').focus()});
+const loadCut=()=>{$('tGood').value=cut.good;$('tOk').value=cut.ok};
+const refresh=()=>['a','b'].forEach(k=>$('p'+k)&&update(k));
+['tGood','tOk'].forEach(id=>$(id).addEventListener('change',()=>{const g=num($('tGood').value),o=num($('tOk').value);if(g>0&&o>=0&&o<=g){cut={good:g,ok:o};store.set('pc.cut',cut);refresh()}else loadCut()}));
+$('reset').addEventListener('click',()=>{cut={...DEF};store.set('pc.cut',cut);loadCut();refresh()});
+loadCut();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
