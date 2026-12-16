@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#ff6f59"/><ellipse cx="256" cy="276" rx="132" ry="166" fill="#fff"/><circle cx="214" cy="226" r="26" fill="#ffe3d4"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <rect width="512" height="512" rx="112" fill="#ff6f59"/>
+ <ellipse cx="256" cy="448" rx="146" ry="16" fill="#2b2140" opacity=".18"/>
+ <path d="M150 146h212q8 0 9 8c6 60 22 190 18 250q-1 30-30 30H153q-29 0-30-30c-4-60 12-190 18-250q1-8 9-8z" fill="#fff" stroke="#2b2140" stroke-width="16" stroke-linejoin="round"/>
+ <path d="M140 92h232v54H140z" fill="#ffe3d4" stroke="#2b2140" stroke-width="16" stroke-linejoin="round"/>
+ <path d="M140 92l19.33-20 19.33 20 19.33-20 19.33 20 19.33-20 19.33 20 19.33-20 19.33 20 19.33-20 19.33 20 19.33-20 19.33 20" fill="#ffe3d4" stroke="#2b2140" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+ <circle cx="256" cy="262" r="74" fill="#dcf6e8"/>
+ <path d="M216 262l29 29 54-60" fill="none" stroke="#1fae6c" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+ <text x="256" y="400" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="58" fill="#2b2140" letter-spacing="2">PRO</text>
+</svg>
