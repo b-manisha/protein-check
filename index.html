@@ -64,6 +64,7 @@ pre{white-space:pre-wrap;font-size:13px;background:var(--field);padding:10px;bor
 .fact i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--grey)}
 .fact.g{background:var(--goodsoft)}.fact.g i{background:var(--good)}
 .fact.a{background:var(--oksoft)}.fact.a i{background:var(--ok)}
+.fact.p{background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#111)}.fact.p i{background:var(--red)}.fact.p small{color:light-dark(#bdbdbd,#555)}
 .fact.b{background:var(--badsoft)}.fact.b i{background:var(--bad)}
 .fact b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
 .fact span{flex:1;font-weight:650}.fact small{color:var(--grey);font-weight:400}
@@ -115,6 +116,14 @@ details .body{padding:0 16px 16px}
 <button type="button" class="btn add" id="cmp">+ Compare with another pack</button>
 
 <div class="more">
+<div class="card" id="goalcard"><h3>My daily protein goal</h3>
+  <div class="fields">
+    <div><label for="wt">Body weight</label><div class="in"><input id="wt" inputmode="decimal" placeholder="70" autocomplete="off"><em>kg</em></div></div>
+    <div><label>Goal</label><div class="in" style="min-height:52px;font-size:28px;font-weight:900" id="goalout">–</div></div>
+    <div class="wide"><label>Protein per kg of body weight</label><div class="seg" data-for="gpk" role="group"><button type="button" data-v="1.6" aria-pressed="false">1.6 g</button><button type="button" data-v="2" aria-pressed="true">2.0 g</button><button type="button" data-v="2.2" aria-pressed="false">2.2 g</button></div><input type="hidden" id="gpk" value="2"></div>
+  </div>
+  <p class="help" style="margin:10px 0 0">For building muscle while losing fat, 1.6–2.2 g per kg a day is the usual range. 2.0 g is a good middle; go higher when cutting hard.</p>
+</div>
 <details class="card"><summary>My cut-offs</summary><div class="body">
   <p class="help">Grams of protein per 100 kcal. 10 g per 100 kcal means 40% of the calories come from protein. If sugar gives 20% or more of the calories, the verdict drops one step.</p>
   <div class="fields">
@@ -141,6 +150,7 @@ const r1=n=>(Math.round(n*10)/10).toString();
 const money=(c,n)=>c+(c==='€'?n.toFixed(2):r1(n));
 const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.8"/></svg>';
 
+function goalG(){const w=num($('wt').value),g=num($('gpk').value);return w>0&&g>0?w*g:0}
 /* segmented control backed by a hidden input, so the rest of the code reads .value */
 const seg=(id,opts,cls='')=>`<div class="seg ${cls}" data-for="${id}" role="group">${opts.map(([v,t],i)=>`<button type="button" data-v="${v}" aria-pressed="${i===0}">${t}</button>`).join('')}</div><input type="hidden" id="${id}" value="${opts[0][0]}">`;
 function setSeg(id,v){const h=$(id);if(!h)return;h.value=v;document.querySelectorAll(`[data-for="${id}"] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
@@ -169,6 +179,7 @@ const card=k=>`<section class="pack${k==='a'?' on':''}" id="p${k}">
    ${field('prot'+k,'Protein','g','10')}
    ${field('sug'+k,'Sugar','g','5',1)}
    ${field('fib'+k,'Fibre','g','2',1)}
+   ${field('eat'+k,'I\'ll eat','g','150',1)}
   </div>
  </div>
  <div class="card"><h3>Price <small>· optional</small></h3>
@@ -191,6 +202,9 @@ const calc=k=>{
   const price=num($('price'+k).value),pack=num($('pack'+k).value);
   const per=$('col'+k).value==='100'?100:num($('serv'+k).value);
   if(price>0&&pack>0&&per>0&&p>0){r.protPack=p*pack/per;r.rs10=price/r.protPack*10}
+  const eat=num($('eat'+k).value);
+  if(eat>0&&per>0)r.por={f:eat/per,lab:eat+' g'};
+  else if($('col'+k).value==='serv')r.por={f:1,lab:'1 serving'+(per>0?' ('+per+' g)':'')};
   return r;
 };
 const grade=g=>g>=cut.good?0:g>=cut.ok?1:2;
@@ -223,6 +237,8 @@ function update(k){
   const fl=[];
   if(r.sugPct!=null){const p=Math.round(r.sugPct)+'%';fl.push(r.sugPct>=20?['b',p,'High sugar'+(grade(r.g100)<2?', verdict lowered':''),'of calories']:r.sugPct>=10?['a',p,'Some sugar','of calories']:['g',p,'Low sugar','of calories'])}
   if(r.fib100!=null)fl.push(r.fib100>=2?['g',r1(r.fib100)+' g','Good fibre','per 100 kcal']:['',r1(r.fib100)+' g','Little fibre','per 100 kcal']);
+  const goal=goalG();
+  if(r.por){const pp=r.p*r.por.f,kc=Math.round(r.kcal*r.por.f);fl.push(['p',r1(pp)+' g','Your portion · '+r.por.lab,kc+' kcal'+(goal?` · ${Math.round(pp/goal*100)}% of your ${Math.round(goal)} g daily goal`:' · set your weight below to see your daily goal')])}
   if(r.rs10!=null)fl.push(['',money(r.cur,r.rs10),'Cost per 10 g protein',Math.round(r.protPack)+' g protein in the pack']);
   else if(num($('price'+k).value)>0)fl.push(['','–','Cost per 10 g protein','add the pack size'+($('col'+k).value==='serv'?' and serving size':'')]);
   $('facts'+k).innerHTML=fl.map(([c,big,t,s])=>`<div class="fact ${c}"><i></i><span>${esc(t)}<br><small>${esc(s)}</small></span><b>${esc(big)}</b></div>`).join('');
@@ -275,15 +291,15 @@ function parseLabel(t){
   const nut=name=>{const x=T.match(new RegExp(name+'[^\\d\\n]{0,25}'+N+'\\s*(g\\b|9\\b)?','i'));if(!x)return null;
     let v=x[1].replace(',','.');if(!x[2]&&/\.\d9$/.test(v))v=v.slice(0,-1);return v};
   out.kcal=m(new RegExp(N+'\\s*k\\s*cal','i'));
-  if(!out.kcal){const kj=m(new RegExp(N+'\\s*kj','i'));if(kj)out.kj=kj}
+  if(!out.kcal){let kj=m(new RegExp(N+'\\s*kj','i'));if(kj&&/^\d\.\d{3}$/.test(kj))kj=kj.replace('.','');if(kj)out.kj=kj}
   const kcal=out.kcal?+out.kcal:out.kj?out.kj/4.184:0;
   /* a lost decimal point ("125" for 12.5) makes a value impossible: put it back */
   const fix=v=>{if(v==null)return null;if(/^0\d$/.test(v))v='0.'+v[1];let n=+v;if(!/\./.test(v)&&n>=10&&(n>100||(kcal&&n*4>kcal*1.1)))n=n/10;return String(n)};
-  out.prot=fix(nut('\\bproteins?\\b'));
-  out.sug=fix(nut('sugars?\\b'));
-  out.fib=fix(nut('fib(?:re|er)\\b'));
-  out.serv=/per\s*100\s*g/i.test(T)?null:m(new RegExp('serving\\s*size[^\\d\\n]{0,10}'+N+'\\s*g','i'));
-  out.pack=m(new RegExp('net\\s*(?:wt|weight|quantity|qty)[^\\d\\n]{0,12}'+N+'\\s*g','i'));
+  out.prot=fix(nut('(?:\\bproteins?\\b|eiwei\\S{0,2})'));
+  out.sug=fix(nut('(?:sugars?|zucker)\\b'));
+  out.fib=fix(nut('(?:fib(?:re|er)|ballaststoffe?)\\b'));
+  out.serv=/(?:per|pro|je)\s*100\s*g/i.test(T)?null:m(new RegExp('(?:serving\\s*size|per\\s*serving|portionsgr\\S*|pro\\s*portion|1\\s*portion)[^\\d\\n]{0,10}'+N+'\\s*g','i'));
+  out.pack=m(new RegExp('(?:net\\s*(?:wt|weight|quantity|qty)|(?:netto)?f\\S?\\S?llmenge|nettogewicht|inhalt)[^\\d\\n]{0,12}'+N+'\\s*(?:g|9)\\b','i'));
   return out;
 }
 async function scanPhoto(k,file){
@@ -309,7 +325,7 @@ async function scanPhoto(k,file){
 function wire(k){
   setSeg('cur'+k,store.get('pc.cur','€'));
   $('cur'+k).addEventListener('change',()=>store.set('pc.cur',$('cur'+k).value));
-  ['kcal','prot','sug','fib','price','pack','serv','eu','col','cur'].forEach(id=>$(id+k).addEventListener('input',()=>update(k)));
+  ['kcal','prot','sug','fib','eat','price','pack','serv','eu','col','cur'].forEach(id=>$(id+k).addEventListener('input',()=>update(k)));
   $('file'+k).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scanPhoto(k,f)});
   update(k);
 }
@@ -325,11 +341,15 @@ $('packs').innerHTML=card('a');wire('a');
 $('cleara').addEventListener('click',()=>{$('pa').querySelectorAll('input[inputmode]').forEach(i=>i.value='');setSeg('eua','kcal');setSeg('cola','100');$('sta').textContent='';update('a')});
 $('cmp').addEventListener('click',()=>{setTwo(true);scrollTo({top:0,behavior:'smooth'})});
 $('tabseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.v)});
+
+const showGoal=()=>{const g=goalG();$('goalout').textContent=g?Math.round(g)+' g a day':'–'};
+{const gs=store.get('pc.goal',{w:'',gpk:'2'});$('wt').value=gs.w;setSeg('gpk',gs.gpk)}
+['wt','gpk'].forEach(id=>$(id).addEventListener('input',()=>{store.set('pc.goal',{w:$('wt').value,gpk:$('gpk').value});showGoal();refresh()}));
 const loadCut=()=>{$('tGood').value=cut.good;$('tOk').value=cut.ok};
 const refresh=()=>['a','b'].forEach(k=>$('p'+k)&&update(k));
 ['tGood','tOk'].forEach(id=>$(id).addEventListener('change',()=>{const g=num($('tGood').value),o=num($('tOk').value);if(g>0&&o>=0&&o<=g){cut={good:g,ok:o};store.set('pc.cut',cut);refresh()}else loadCut()}));
 $('reset').addEventListener('click',()=>{cut={...DEF};store.set('pc.cut',cut);loadCut();refresh()});
-loadCut();
+loadCut();showGoal();refresh();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
