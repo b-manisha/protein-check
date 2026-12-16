@@ -210,11 +210,11 @@ const money=(c,n)=>c+(c==='€'?n.toFixed(2):r1(n));
 const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.8"/></svg>';
 
 function goalG(){const w=num($('wt').value),g=num($('gpk').value);return w>0&&g>0?w*g:0}
-const IC={sugar:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+const IC={trap:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.7 2.3-4.8.2 1.6 1 2.6 2.2 3C11 9 11.5 6 12 3z"/>',sugar:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
  fibre:'<path d="M5 20c0-9 6-15 15-15 0 9-6 15-14 15"/><path d="M5 20l9-9"/>',
  cost:'<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.6-.8-1.5-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-1.9-.4-2.5-1.2M12 6.5v1.5M12 16v1.5"/>',
  portion:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7.5c0-1.5 1.5-1.5 1.5-3M14 7.5c0-1.5 1.5-1.5 1.5-3"/>'};
-const icon=t=>{const k=/sugar/i.test(t)?'sugar':/fibre/i.test(t)?'fibre':/cost/i.test(t)?'cost':'portion';return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`};
+const icon=t=>{const k=/calorie-dense/i.test(t)?'trap':/sugar/i.test(t)?'sugar':/fibre/i.test(t)?'fibre':/cost/i.test(t)?'cost':'portion';return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`};
 /* bottom result bar: shows while every result card is off screen */
 const seen=new Set();
 function dock(){
@@ -275,6 +275,7 @@ const calc=k=>{
   const per=$('col'+k).value==='100'?100:num($('serv'+k).value);
   if(price>0&&pack>0&&per>0&&p>0){r.protPack=p*pack/per;r.rs10=price/r.protPack*10}
   const eat=num($('eat'+k).value);
+  if(per>0){r.kcal100=kcal*100/per;r.p100=p*100/per}
   if(eat>0&&per>0)r.por={f:eat/per,lab:eat+' g'};
   else if($('col'+k).value==='serv')r.por={f:1,lab:'1 serving'+(per>0?' ('+per+' g)':'')};
   return r;
@@ -309,6 +310,13 @@ function update(k){
   const fl=[];
   if(r.sugPct!=null){const p=Math.round(r.sugPct)+'%';fl.push(r.sugPct>=20?['b',p,'High sugar'+(grade(r.g100)<2?', verdict lowered':''),'of calories']:r.sugPct>=10?['a',p,'Some sugar','of calories']:['g',p,'Low sugar','of calories'])}
   if(r.fib100!=null)fl.push(r.fib100>=2?['g',r1(r.fib100)+' g','Good fibre','per 100 kcal']:['n',r1(r.fib100)+' g','Little fibre','per 100 kcal']);
+  /* diet trap: looks high-protein per 100 g, but calorie-dense and weak per calorie (bars, cookies, granola, chips) */
+  if(r.kcal100!=null&&r.p100>=10&&r.g100<cut.good&&r.kcal100>=250){
+    const red=r.kcal100>=350,g=r.por&&!/serving/.test(r.por.lab)?num($('eat'+k).value):60,kc=Math.round(r.kcal100*g/100);
+    const ex=r.por&&!/serving/.test(r.por.lab)?`your ${g} g = ${kc} kcal`:`a 60 g bar or handful = ${kc} kcal`;
+    fl.unshift([red?'b':'a',Math.round(r.kcal100)+' kcal',red?'Diet trap: calorie-dense':'Fairly calorie-dense',
+      `per 100 g, despite ${Math.round(r.p100)} g protein · ${ex}, so ${red?'treat it as a treat, not your protein':'watch the portion size'}`]);
+  }
   const goal=goalG();
   if(r.por){const pp=r.p*r.por.f,kc=Math.round(r.kcal*r.por.f);fl.push(['p',r1(pp)+' g','Your portion · '+r.por.lab,kc+' kcal'+(goal?` · ${Math.round(pp/goal*100)}% of your ${Math.round(goal)} g daily goal`:' · set your weight below to see your daily goal')])}
   if(r.rs10!=null)fl.push(['c',money(r.cur,r.rs10),'Cost per 10 g protein',Math.round(r.protPack)+' g protein in the pack']);
@@ -326,6 +334,7 @@ function compare(){
   if(!a||!b){box.innerHTML='<div class="card vs"><h2>A vs B</h2><p class="help" style="margin:0">Fill in energy and protein for both packs to see which wins.</p></div>';return}
   const rows=[],win=(x,y,hi)=>Math.abs(x-y)<1e-9?'Tie':(hi?x>y:x<y)?'A':'B';
   rows.push(['More protein per calorie',win(a.g100,b.g100,true),`A ${r1(a.g100)} · B ${r1(b.g100)} g per 100 kcal`]);
+  if(a.kcal100!=null&&b.kcal100!=null)rows.push(['Fewer calories per 100 g',win(a.kcal100,b.kcal100,false),`A ${Math.round(a.kcal100)} · B ${Math.round(b.kcal100)} kcal per 100 g`]);
   if(a.sugPct!=null&&b.sugPct!=null)rows.push(['Less sugar',win(a.sugPct,b.sugPct,false),`A ${Math.round(a.sugPct)}% · B ${Math.round(b.sugPct)}% of calories`]);
   if(a.fib100!=null&&b.fib100!=null)rows.push(['More fibre',win(a.fib100,b.fib100,true),`A ${r1(a.fib100)} · B ${r1(b.fib100)} g per 100 kcal`]);
   if(a.rs10!=null&&b.rs10!=null){if(a.cur===b.cur)rows.push(['Cheaper protein',win(a.rs10,b.rs10,false),`A ${money(a.cur,a.rs10)} · B ${money(b.cur,b.rs10)} per 10 g`]);else rows.push(['Cheaper protein','NA','Different currencies, not compared'])}
