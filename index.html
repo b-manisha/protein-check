@@ -54,6 +54,24 @@ main{max-width:1040px;margin:0 auto;padding:18px calc(16px + env(safe-area-inset
 .scan input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .scan:focus-within{outline:3px solid var(--ink);outline-offset:3px}
 .scan svg{width:24px;height:24px}
+.scanrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:0 0 14px}
+.scanrow .scan{margin:0}
+.scan.gal{background:var(--card);color:var(--ink);padding:0 20px;box-shadow:0 5px 0 light-dark(#efdcd0,#14101b)}
+.scan.gal:active{box-shadow:0 2px 0 light-dark(#efdcd0,#14101b)}
+.crop{position:fixed;inset:0;z-index:50;background:#16121f;color:#fff;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+.crop .ct{margin:4px 0 10px;text-align:center;font-weight:800;font-size:16px}
+.crop .ct small{display:block;color:#b9b0c9;font-weight:700;font-size:13px}
+.cstage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;touch-action:none}
+.cstage canvas{max-width:100%;max-height:100%;display:block;border-radius:6px}
+.cbox{position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px rgb(10 6 18/.6);cursor:move;touch-action:none}
+.cbox i{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--coral);border:3px solid #fff;touch-action:none}
+.cbox i::before{content:"";position:absolute;inset:-12px}
+.cbox i[data-h=tl]{left:-14px;top:-14px;cursor:nwse-resize}.cbox i[data-h=tr]{right:-14px;top:-14px;cursor:nesw-resize}
+.cbox i[data-h=bl]{left:-14px;bottom:-14px;cursor:nesw-resize}.cbox i[data-h=br]{right:-14px;bottom:-14px;cursor:nwse-resize}
+.cbtns{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;margin-top:12px}
+.cbtns button,.crop .cx{font:inherit;font-weight:900;font-size:15px;min-height:50px;border-radius:999px;border:0;padding:0 16px;cursor:pointer;background:#2e2740;color:#fff}
+.cbtns .go{background:var(--coral);font-size:16px}
+.crop .cx{background:none;color:#b9b0c9;min-height:44px;margin-top:4px}
 .status{font-size:14px;color:var(--grey);margin:-4px 8px 14px}
 .status:empty{display:none}
 .status.err{color:var(--bad)}
@@ -172,6 +190,12 @@ details .body{padding:0 18px 18px}
 </div>
 </main>
 <button type="button" class="dock off" id="dock" aria-label="Back to result"></button>
+<div class="crop" id="crop" hidden role="dialog" aria-modal="true" aria-labelledby="ctitle">
+ <p class="ct" id="ctitle">Drag the box around the nutrition table<small>Leave out the ingredients and price stickers</small></p>
+ <div class="cstage" id="cstage"><canvas id="ccv"></canvas><div class="cbox" id="cbox"><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div>
+ <div class="cbtns"><button type="button" id="crot" aria-label="Rotate photo">⟳ Rotate</button><button type="button" id="cwhole">Whole photo</button><button type="button" class="go" id="cgo">Read it</button></div>
+ <button type="button" class="cx" id="ccancel">Cancel</button>
+</div>
 
 <script>
 {
@@ -208,7 +232,7 @@ const field=(id,lab,unit,ph,opt)=>`<div><label for="${id}">${lab}${opt?' <small>
 
 const card=k=>`<section class="pack${k==='a'?' on':''}" id="p${k}">
  <div class="packhead"><h2>Pack ${k.toUpperCase()}</h2><button type="button" class="x" id="${k==='b'?'closeb':'cleara'}">${k==='b'?'Remove':'Clear'}</button></div>
- <label class="scan">${cam}Scan nutrition label<input type="file" accept="image/*" capture="environment" id="file${k}"></label>
+ <div class="scanrow"><label class="scan">${cam}Scan label<input type="file" accept="image/*" capture="environment" id="file${k}"></label><label class="scan gal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Gallery<input type="file" accept="image/*" id="gal${k}"></label></div>
  <div class="status" id="st${k}" aria-live="polite"></div>
  <div class="card res" id="res${k}" aria-live="polite">
   <svg class="gauge" id="g${k}" viewBox="0 0 200 112" aria-hidden="true"></svg>
@@ -325,12 +349,6 @@ function loadOcr(st){
   ocr.catch(()=>{ocr=null});
   return ocr;
 }
-function shrink(file){
-  return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
-    im.onload=()=>{const m=2400,s=Math.min(3,m/Math.max(im.width,im.height)),c=document.createElement('canvas');
-      c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.filter='grayscale(1)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(res,'image/png')};
-    im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Could not open that photo'))};im.src=u});
-}
 function parseLabel(t){
   const T=t.replace(/[|]/g,' ').replace(/(\d)\s*[oO](?=\s*g\b)/g,'$10'),out={};
   const N='(\\d{1,4}(?:[.,]\\d{1,3})?)';
@@ -347,14 +365,61 @@ function parseLabel(t){
   out.sug=fix(nut('(?:sugars?|zucker)\\b'));
   out.fib=fix(nut('(?:fib(?:re|er)|ballaststoffe?)\\b'));
   out.serv=/(?:per|pro|je)\s*100\s*g/i.test(T)?null:m(new RegExp('(?:serving\\s*size|per\\s*serving|portionsgr\\S*|pro\\s*portion|1\\s*portion)[^\\d\\n]{0,10}'+N+'\\s*g','i'));
+  /* protein and sugar together cannot give more calories than the food has: a lost decimal point again */
+  if(kcal&&out.sug&&out.prot&&(+out.sug+ +out.prot)*4>kcal*1.1&&!/\./.test(out.sug)&&+out.sug>=10)out.sug=String(out.sug/10);
   out.pack=m(new RegExp('(?:net\\s*(?:wt|weight|quantity|qty)|(?:netto)?f\\S?\\S?llmenge|nettogewicht|inhalt)[^\\d\\n]{0,12}'+N+'\\s*(?:g|9)\\b','i'));
   return out;
 }
+/* load a photo into a canvas, at most 2400 px on the long side */
+function loadCanvas(file){
+  return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{const sc=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c)};
+    im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Could not open that photo'))};im.src=u});
+}
+/* cut out the chosen part, grey it and enlarge small crops so small print reads well */
+function cropOut(src,b){
+  const sx=Math.round(b.x*src.width),sy=Math.round(b.y*src.height),sw=Math.max(8,Math.round(b.w*src.width)),sh=Math.max(8,Math.round(b.h*src.height));
+  const sc=Math.max(1,Math.min(3,1800/Math.max(sw,sh))),c=document.createElement('canvas');
+  c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.filter='grayscale(1)';
+  x.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/png'));
+}
+/* crop screen: resolves with {canvas, box} or null when cancelled */
+let cropDone=null,cropSrc=null,box={x:.08,y:.08,w:.84,h:.84},drag=null,lastFocus=null;
+function placeBox(){const cv=$('ccv'),b=$('cbox');b.style.left=cv.offsetLeft+box.x*cv.offsetWidth+'px';b.style.top=cv.offsetTop+box.y*cv.offsetHeight+'px';b.style.width=box.w*cv.offsetWidth+'px';b.style.height=box.h*cv.offsetHeight+'px'}
+function showSrc(){const cv=$('ccv');cv.width=cropSrc.width;cv.height=cropSrc.height;cv.getContext('2d').drawImage(cropSrc,0,0);requestAnimationFrame(placeBox)}
+function openCrop(src){
+  cropSrc=src;box={x:.08,y:.08,w:.84,h:.84};lastFocus=document.activeElement;
+  $('crop').hidden=false;document.body.style.overflow='hidden';showSrc();$('cgo').focus();
+  return new Promise(res=>{cropDone=res});
+}
+function closeCrop(v){$('crop').hidden=true;document.body.style.overflow='';const d=cropDone;cropDone=null;if(lastFocus)lastFocus.focus({preventScroll:true});d&&d(v)}
+$('cgo').addEventListener('click',()=>closeCrop({canvas:cropSrc,box:{...box}}));
+$('cwhole').addEventListener('click',()=>closeCrop({canvas:cropSrc,box:{x:0,y:0,w:1,h:1}}));
+$('ccancel').addEventListener('click',()=>closeCrop(null));
+$('crop').addEventListener('keydown',e=>{if(e.key==='Escape')closeCrop(null)});
+$('crot').addEventListener('click',()=>{const c=document.createElement('canvas');c.width=cropSrc.height;c.height=cropSrc.width;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(cropSrc,0,0);cropSrc=c;box={x:.08,y:.08,w:.84,h:.84};showSrc()});
+addEventListener('resize',()=>{if(!$('crop').hidden)placeBox()});
+$('cbox').addEventListener('pointerdown',e=>{e.preventDefault();const cv=$('ccv');drag={h:e.target.dataset.h||'move',x:e.clientX,y:e.clientY,b:{...box},W:cv.offsetWidth,H:cv.offsetHeight};$('cbox').setPointerCapture(e.pointerId)});
+$('cbox').addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x)/drag.W,dy=(e.clientY-drag.y)/drag.H,o=drag.b,M=.08,cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+  let {x,y,w,h}=o;
+  if(drag.h==='move'){x=cl(o.x+dx,0,1-o.w);y=cl(o.y+dy,0,1-o.h)}
+  else{let l=o.x,t=o.y,R=o.x+o.w,B=o.y+o.h;
+    if(drag.h.includes('l'))l=cl(o.x+dx,0,R-M);if(drag.h.includes('r'))R=cl(R+dx,l+M,1);
+    if(drag.h.includes('t'))t=cl(o.y+dy,0,B-M);if(drag.h.includes('b'))B=cl(B+dy,t+M,1);
+    x=l;y=t;w=R-l;h=B-t}
+  box={x,y,w,h};placeBox()});
+['pointerup','pointercancel'].forEach(t=>$('cbox').addEventListener(t,()=>{drag=null}));
+
 async function scanPhoto(k,file){
-  const st=$('st'+k);st.className='status';st.dataset.busy='1';
-  st.textContent='Getting the scanner ready… (first time takes a few seconds)';
+  const st=$('st'+k);st.className='status';
+  let src;try{src=await loadCanvas(file)}catch(e){st.className='status err';st.textContent=e.message+'. You can still type the numbers.';return}
+  loadOcr(st).catch(()=>{});
+  const pick=await openCrop(src);
+  if(!pick){st.textContent='';return}
+  st.dataset.busy='1';st.textContent='Getting the scanner ready… (first time takes a few seconds)';
   try{
-    const [w,img]=await Promise.all([loadOcr(st),shrink(file)]);
+    const [w,img]=await Promise.all([loadOcr(st),cropOut(pick.canvas,pick.box)]);
     st.textContent='Reading the label…';
     const {data}=await w.recognize(img);
     const o=parseLabel(data.text),got=[];
@@ -363,7 +428,7 @@ async function scanPhoto(k,file){
     set('prot',o.prot,'protein');set('sug',o.sug,'sugar');set('fib',o.fib,'fibre');set('pack',o.pack,'pack size');
     if(o.serv){setSeg('col'+k,'serv');set('serv',o.serv,'serving size')}
     delete st.dataset.busy;
-    st.innerHTML=(got.length?`✓ Read ${esc(got.join(', '))}. Check them against the pack.`:'Could not find the numbers. Try a closer, sharper photo of just the nutrition table, or type them in.')
+    st.innerHTML=(got.length?`✓ Read ${esc(got.join(', '))}. Check them against the pack.`:'Could not find the numbers. Try again with the box tighter around the nutrition table, or type them in.')
       +`<details class="raw"><summary>Text the scanner saw</summary><pre>${esc(data.text||'(nothing)')}</pre></details>`;
     if(!got.length)st.className='status err';
     update(k);
@@ -375,7 +440,7 @@ function wire(k){
   $('cur'+k).addEventListener('change',()=>store.set('pc.cur',$('cur'+k).value));
   ['kcal','prot','sug','fib','eat','price','pack','serv','eu','col','cur'].forEach(id=>$(id+k).addEventListener('input',()=>update(k)));
   io.observe($('res'+k));
-  $('file'+k).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scanPhoto(k,f)});
+  ['file','gal'].forEach(n=>$(n+k).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scanPhoto(k,f)}));
   update(k);
 }
 function showTab(k){['a','b'].forEach(x=>$('p'+x)&&$('p'+x).classList.toggle('on',x===k));document.querySelectorAll('#tabseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))}
