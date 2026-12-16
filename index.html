@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protein check</title>
+<meta name="claude:search" content="An offline protein quality checker for packaged food. You type the calories and protein from a pack's nutrition label and it shows grams of protein per 100 calories, the share of calories from protein, and a buy, maybe or skip verdict against cut-offs you can change. It can also scan a pasted ingredients list for protein sources and keeps a list of checked products. Black and white with a red accent, like a nutrition label calculator.">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Protein">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#dcdcdc,#2c2c2c);--field:light-dark(#f4f4f4,#1a1a1a);--red:#e4002b;--good:light-dark(#0a7d3b,#3ecf7a);--ok:light-dark(#b26a00,#f0a93b);--bad:light-dark(#c4001f,#ff5a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+header{border-top:8px solid var(--ink);padding-top:12px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02em}
+h2{font-size:20px;margin:32px 0 8px;font-weight:800;border-top:3px solid var(--ink);padding-top:8px}
+.sub{color:var(--grey);margin:6px 0 18px;font-size:15px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);min-height:48px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.row{display:flex;gap:8px}.row input{flex:1}.row select{width:auto;flex:none}
+.full{margin-bottom:12px}
+.result{border:3px solid var(--ink);border-radius:14px;padding:18px;margin:8px 0 12px}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.num{font-size:72px;font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.unit{font-size:16px;color:var(--grey);font-weight:600}
+.verdict{display:inline-block;margin-top:10px;font-weight:900;font-size:22px;padding:6px 14px;border-radius:999px;color:#fff;background:var(--grey)}
+.v-good{background:var(--good)}.v-ok{background:var(--ok)}.v-bad{background:var(--bad)}
+:root .v-good,:root .v-ok,:root .v-bad{color:light-dark(#fff,#0e0e0e)}
+.meta{color:var(--grey);font-size:15px;margin-top:10px}
+.scale{position:relative;height:14px;border-radius:7px;margin:18px 0 6px;display:flex;overflow:hidden}
+.scale span{height:100%}
+.pin{position:absolute;top:-6px;width:4px;height:26px;background:var(--ink);border-radius:2px;transform:translateX(-2px);transition:left .2s}
+.scalewrap{position:relative}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--grey)}
+.warn{background:light-dark(#fff1f3,#2a0d12);border-left:4px solid var(--red);padding:10px 12px;border-radius:6px;font-size:15px;margin-top:12px}
+button{font:inherit;font-weight:800;min-height:48px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:14px;padding:4px 10px;border-radius:999px;border:2px solid var(--line)}
+.chip.g{border-color:var(--good)}.chip.b{border-color:var(--bad)}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+li .dot{width:14px;height:14px;border-radius:50%;flex:none}
+li .name{flex:1;font-weight:700}
+li .name small{display:block;font-weight:400;color:var(--grey);font-size:14px}
+li .g100{font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
+li button{min-height:44px;padding:0 12px;font-size:14px}
+.empty{color:var(--grey)}
+details{margin-top:28px;border-top:3px solid var(--ink);padding-top:8px}
+summary{font-weight:800;font-size:18px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.help{font-size:15px;color:var(--grey)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Protein check</h1><span class="unit">works offline</span></header>
+<p class="sub">Copy the numbers from the nutrition table on the back of the pack. Use the same column for both: per 100 g or per serving.</p>
+
+<form id="f" autocomplete="off">
+  <div class="full"><label for="name">Product (optional)</label><input id="name" placeholder="e.g. Greek yoghurt"></div>
+  <div class="grid">
+    <div><label for="kcal">Energy</label>
+      <div class="row"><input id="kcal" inputmode="decimal" placeholder="120"><select id="eu" aria-label="Energy unit"><option value="kcal">kcal</option><option value="kj">kJ</option></select></div></div>
+    <div><label for="prot">Protein (g)</label><input id="prot" inputmode="decimal" placeholder="10"></div>
+  </div>
+
+  <div class="result" aria-live="polite">
+    <div class="big"><span class="num" id="num">–</span><span class="unit">g protein per 100 kcal</span></div>
+    <div id="verdict" class="verdict">Enter numbers</div>
+    <div class="meta" id="meta">&nbsp;</div>
+    <div class="scalewrap"><div class="scale" id="scale"></div><div class="pin" id="pin" style="left:0;display:none"></div></div>
+    <div class="ticks" id="ticks"></div>
+    <div id="warn"></div>
+  </div>
+
+  <div class="full"><label for="ingr">Ingredients (optional)</label><textarea id="ingr" rows="3" placeholder="Paste or type the ingredients list"></textarea>
+    <div class="chips" id="chips"></div></div>
+
+  <div class="btns"><button type="submit">Save to my list</button><button type="button" class="ghost" id="clear">Clear</button></div>
+</form>
+
+<h2>My list</h2>
+<ul id="list"></ul>
+
+<details>
+  <summary>My cut-offs</summary>
+  <p class="help">Grams of protein per 100 kcal. 10 g per 100 kcal means 40% of the calories come from protein.</p>
+  <div class="grid">
+    <div><label for="tGood">Buy if at least</label><input id="tGood" inputmode="decimal"></div>
+    <div><label for="tOk">Maybe if at least</label><input id="tOk" inputmode="decimal"></div>
+  </div>
+  <p class="help">Below the “maybe” number the verdict is “Skip”.</p>
+  <button type="button" class="ghost" id="reset">Reset to 10 and 6</button>
+</details>
+
+<details>
+  <summary>Install on your phone</summary>
+  <p class="help"><b>Android (Chrome):</b> open the page, tap ⋮ then “Add to Home screen” or “Install app”.<br><b>iPhone (Safari):</b> open the page, tap Share then “Add to Home Screen”.<br>Open it once while online; after that it works with no internet.</p>
+</details>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DEF={good:10,ok:6};
+let cut=store.get('pc.cut',DEF), items=store.get('pc.items',[]);
+const num=s=>{const n=parseFloat(String(s).replace(',','.'));return isFinite(n)?n:NaN};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n>=10?n.toFixed(1):n.toFixed(1);
+
+const calc=(e,unit,p)=>{const kcal=unit==='kj'?e/4.184:e;if(!(kcal>0)||!(p>=0))return null;return{kcal,p,g100:p/kcal*100,pct:p*4/kcal*100}};
+const grade=g=>g>=cut.good?['good','Buy']:g>=cut.ok?['ok','Maybe']:['bad','Skip'];
+
+const GOOD=['whey','casein','milk protein','milk solids','skimmed milk','milk','egg','soy protein','soya protein','soy','soya','pea protein','chicken','fish','tuna','paneer','cheese','yoghurt','yogurt','curd','quark','beef','turkey','lentil','chickpea','tofu','seitan','wheat gluten','rice protein','hemp protein'];
+const LOW=['collagen','gelatin','gelatine','hydrolysed collagen'];
+const SUG=['sugar','glucose','fructose','maltodextrin','syrup','dextrose','sucrose'];
+function scan(t){
+  t=t.toLowerCase().replace(/(soya?|sunflower)\s+lecithin|milk chocolate|milk flavou?r/g,' ');if(!t.trim())return'';
+  const parts=t.split(/[,;()\[\]]/).map(s=>s.trim()).filter(Boolean);
+  const found=[],seen=new Set();
+  for(const w of GOOD)if(t.includes(w)&&![...seen].some(s=>s.includes(w)))seen.add(w),found.push(['g',w]);
+  for(const w of LOW)if(t.includes(w))found.push(['b',w+' (incomplete protein)']);
+  const first=parts[0]||'';
+  if(SUG.some(s=>first.includes(s)))found.push(['b','sugar is the first ingredient']);
+  if(!found.length)found.push(['','no clear protein source found']);
+  return found.map(([c,w])=>`<span class="chip ${c}">${esc(w)}</span>`).join('');
+}
+
+function drawScale(){
+  const max=Math.max(cut.good*1.6,cut.good+4);
+  const a=cut.ok/max*100,b=(cut.good-cut.ok)/max*100;
+  $('scale').innerHTML=`<span style="width:${a}%;background:var(--bad)"></span><span style="width:${b}%;background:var(--ok)"></span><span style="flex:1;background:var(--good)"></span>`;
+  $('ticks').innerHTML=`<span>0</span><span>${cut.ok}</span><span>${cut.good}</span><span>${Math.round(max)}+</span>`;
+  return max;
+}
+
+function update(){
+  const r=calc(num($('kcal').value),$('eu').value,num($('prot').value));
+  const max=drawScale(),v=$('verdict'),pin=$('pin');
+  $('warn').innerHTML='';
+  if(!r){$('num').textContent='–';v.className='verdict';v.textContent='Enter numbers';$('meta').innerHTML='&nbsp;';pin.style.display='none';return null}
+  const [cls,word]=grade(r.g100);
+  $('num').textContent=fmt(r.g100);
+  v.className='verdict v-'+cls;v.textContent=word;
+  $('meta').textContent=`${Math.round(r.pct)}% of calories from protein · ${Math.round(r.kcal)} kcal, ${r.p} g protein`;
+  pin.style.display='';pin.style.left=Math.min(r.g100/max,1)*100+'%';
+  if(r.p*4>r.kcal*1.08)$('warn').innerHTML='<div class="warn">Protein gives more calories than the total. Check that both numbers come from the same column, and the energy unit (kcal or kJ).</div>';
+  return r;
+}
+
+function renderList(){
+  if(!items.length){$('list').innerHTML='<li class="empty">Products you save show up here, best first.</li>';return}
+  const sorted=items.map((it,i)=>({...it,i})).sort((a,b)=>b.g100-a.g100);
+  $('list').innerHTML=sorted.map(it=>{const [c,w]=grade(it.g100);return`<li><span class="dot" style="background:var(--${c})"></span><span class="name">${esc(it.name||'Unnamed')}<small>${w} · ${Math.round(it.pct)}% from protein · ${esc(it.date)}</small></span><span class="g100">${fmt(it.g100)}</span><button class="ghost" data-del="${it.i}" aria-label="Delete ${esc(it.name||'item')}">Delete</button></li>`}).join('');
+}
+
+let last=null,tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1800)}
+function loadCut(){$('tGood').value=cut.good;$('tOk').value=cut.ok}
+function saveCut(){const g=num($('tGood').value),o=num($('tOk').value);if(g>0&&o>=0&&o<=g){cut={good:g,ok:o};store.set('pc.cut',cut);update();renderList()}}
+
+['kcal','prot','eu'].forEach(id=>$(id).addEventListener('input',update));
+$('ingr').addEventListener('input',()=>{$('chips').innerHTML=scan($('ingr').value)});
+['tGood','tOk'].forEach(id=>$(id).addEventListener('change',saveCut));
+$('reset').addEventListener('click',()=>{cut={...DEF};store.set('pc.cut',cut);loadCut();update();renderList()});
+$('clear').addEventListener('click',()=>{$('f').reset();$('chips').innerHTML='';update();$('kcal').focus()});
+$('f').addEventListener('submit',e=>{e.preventDefault();const r=update();if(!r){toast('Enter energy and protein first');return}
+  const d=new Date();last={name:$('name').value.trim(),g100:r.g100,pct:r.pct,date:d.getDate()+' '+d.toLocaleString('en',{month:'short'})+' '+d.getFullYear()};
+  items.push(last);store.set('pc.items',items);renderList();toast('Saved');});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del;const gone=items.splice(i,1)[0];store.set('pc.items',items);renderList();toast('Deleted '+(gone.name||'item'))});
+
+loadCut();update();renderList();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
