@@ -29,7 +29,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-ap
 .bar h1{margin:0;font-size:24px;line-height:1.05;font-weight:850;letter-spacing:-.01em}
 .bar p{margin:2px 0 0;color:#b5b5b5;font-size:14px}
 .off{margin-left:auto;font-size:13px;color:#b5b5b5;border:1px solid #3a3a3a;border-radius:999px;padding:4px 10px;white-space:nowrap}
-@media(max-width:380px){.off{display:none}}
+
 main{max-width:1040px;margin:0 auto;padding:16px calc(14px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
 .card h3{margin:0 0 12px;font-size:13px;font-weight:700;color:var(--grey)}
@@ -61,11 +61,11 @@ pre{white-space:pre-wrap;font-size:13px;background:var(--field);padding:10px;bor
 .facts{display:grid;gap:8px;margin-top:14px;text-align:left}
 .facts:empty{display:none}
 .fact{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--field);font-size:15px}
-.fact i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--grey)}
-.fact.g{background:var(--goodsoft)}.fact.g i{background:var(--good)}
-.fact.a{background:var(--oksoft)}.fact.a i{background:var(--ok)}
-.fact.p{background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#111)}.fact.p i{background:var(--red)}.fact.p small{color:light-dark(#bdbdbd,#555)}
-.fact.b{background:var(--badsoft)}.fact.b i{background:var(--bad)}
+.fact .ic{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--card);color:var(--grey)}.fact .ic svg{width:20px;height:20px}
+.fact.g{background:var(--goodsoft)}.fact.g .ic{color:var(--good)}
+.fact.a{background:var(--oksoft)}.fact.a .ic{color:var(--ok)}
+.fact.p{background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#111)}.fact.p .ic{background:var(--red);color:#fff}.fact.p small{color:light-dark(#bdbdbd,#555)}
+.fact.b{background:var(--badsoft)}.fact.b .ic{color:var(--bad)}
 .fact b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
 .fact span{flex:1;font-weight:650}.fact small{color:var(--grey);font-weight:400}
 .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
@@ -104,11 +104,22 @@ details.card[open]>summary::after{content:"–"}
 details .body{padding:0 16px 16px}
 .help{font-size:14px;color:var(--grey);margin:0 0 12px}
 [hidden]{display:none!important}
+.res.empty .num,.res.empty .numu{display:none}
+.res.empty .verdict{font-size:16px;font-weight:700;padding:8px 18px}
+.chip{margin-left:auto;font:inherit;font-size:14px;font-weight:700;color:#fff;background:#2a2a2a;border:0;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.chip b{color:#ff4d6d;font-weight:850}
+.dock{position:fixed;left:50%;transform:translate(-50%,0);bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;gap:8px;align-items:center;padding:8px;border:0;border-radius:999px;background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#111);box-shadow:0 8px 28px rgb(0 0 0/.3);cursor:pointer;font:inherit;max-width:calc(100% - 24px);transition:transform .25s,opacity .25s}
+.dock.off{transform:translate(-50%,140%);opacity:0;pointer-events:none}
+.dk{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;white-space:nowrap;font-size:14px;font-weight:650}
+.dk b{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.dk i{font-style:normal;font-weight:850;font-size:14px;padding:6px 12px;border-radius:999px;color:#fff}
+.dk i.good{background:var(--good)}.dk i.ok{background:var(--ok)}.dk i.bad{background:var(--bad)}
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="bar"><div><span class="logo">P</span><div><h1>Protein check</h1><p>Is this pack worth it for muscle?</p></div><span class="off">Works offline</span></div></header>
+<header class="bar"><div><span class="logo">P</span><div><h1>Protein check</h1><p>Works offline</p></div><button type="button" class="chip" id="goalchip">Set goal</button></div></header>
 <main>
 <div id="vs"></div>
 <div class="tabs" id="tabs" hidden><div class="seg" id="tabseg"><button type="button" data-v="a" aria-pressed="true">Pack A</button><button type="button" data-v="b" aria-pressed="false">Pack B</button></div></div>
@@ -137,6 +148,7 @@ details .body{padding:0 16px 16px}
 </div></details>
 </div>
 </main>
+<button type="button" class="dock off" id="dock" aria-label="Back to result"></button>
 
 <script>
 {
@@ -151,12 +163,25 @@ const money=(c,n)=>c+(c==='€'?n.toFixed(2):r1(n));
 const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.8"/></svg>';
 
 function goalG(){const w=num($('wt').value),g=num($('gpk').value);return w>0&&g>0?w*g:0}
+const IC={sugar:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+ fibre:'<path d="M5 20c0-9 6-15 15-15 0 9-6 15-14 15"/><path d="M5 20l9-9"/>',
+ cost:'<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.6-.8-1.5-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1.1 1.6 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-1.9-.4-2.5-1.2M12 6.5v1.5M12 16v1.5"/>',
+ portion:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7.5c0-1.5 1.5-1.5 1.5-3M14 7.5c0-1.5 1.5-1.5 1.5-3"/>'};
+const icon=t=>{const k=/sugar/i.test(t)?'sugar':/fibre/i.test(t)?'fibre':/cost/i.test(t)?'cost':'portion';return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`};
+/* bottom result bar: shows while every result card is off screen */
+const seen=new Set();
+function dock(){
+  const d=$('dock'),ks=['a','b'].filter(k=>$('p'+k)&&calc(k));
+  d.innerHTML=ks.map(k=>{const r=calc(k),[c,w]=G[level(r)];return`<span class="dk">${ks.length>1?'Pack '+k.toUpperCase():'Score'}<b>${r1(r.g100)}</b><i class="${c}">${w}</i></span>`}).join('');
+  d.classList.toggle('off',!ks.length||seen.size>0);
+}
+const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target.id):seen.delete(e.target.id));dock()});
 /* segmented control backed by a hidden input, so the rest of the code reads .value */
 const seg=(id,opts,cls='')=>`<div class="seg ${cls}" data-for="${id}" role="group">${opts.map(([v,t],i)=>`<button type="button" data-v="${v}" aria-pressed="${i===0}">${t}</button>`).join('')}</div><input type="hidden" id="${id}" value="${opts[0][0]}">`;
 function setSeg(id,v){const h=$(id);if(!h)return;h.value=v;document.querySelectorAll(`[data-for="${id}"] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
 document.addEventListener('click',e=>{const b=e.target.closest('.seg[data-for] button');if(!b)return;const id=b.closest('.seg').dataset.for;setSeg(id,b.dataset.v);$(id).dispatchEvent(new Event('input'));$(id).dispatchEvent(new Event('change'))});
 
-const field=(id,lab,unit,ph,opt)=>`<div><label for="${id}">${lab}${opt?' <small>optional</small>':''}</label><div class="in"><input id="${id}" inputmode="decimal" placeholder="${ph}" autocomplete="off"><em id="${id}u">${unit}</em></div></div>`;
+const field=(id,lab,unit,ph,opt)=>`<div><label for="${id}">${lab}${opt?' <small>optional</small>':''}</label><div class="in"><input id="${id}" inputmode="decimal" enterkeyhint="next" placeholder="${ph}" autocomplete="off"><em id="${id}u">${unit}</em></div></div>`;
 
 const card=k=>`<section class="pack${k==='a'?' on':''}" id="p${k}">
  <div class="packhead"><h2>Pack ${k.toUpperCase()}</h2><button type="button" class="x" id="${k==='b'?'closeb':'cleara'}">${k==='b'?'Remove':'Clear'}</button></div>
@@ -165,7 +190,7 @@ const card=k=>`<section class="pack${k==='a'?' on':''}" id="p${k}">
  <div class="card res" id="res${k}" aria-live="polite">
   <svg class="gauge" id="g${k}" viewBox="0 0 200 112" aria-hidden="true"></svg>
   <div class="num" id="num${k}">–</div>
-  <div class="unit">g protein per 100 kcal</div>
+  <div class="unit numu">g protein per 100 kcal</div>
   <div class="verdict" id="ver${k}">Enter numbers</div>
   <div class="meta" id="meta${k}">Type them in or scan the label</div>
   <div class="facts" id="facts${k}"></div>
@@ -175,7 +200,7 @@ const card=k=>`<section class="pack${k==='a'?' on':''}" id="p${k}">
   <div class="fields">
    <div class="wide">${seg('col'+k,[['100','Per 100 g'],['serv','Per serving']])}</div>
    <div class="wide" id="servw${k}" hidden>${field('serv'+k,'Serving size','g','30')}</div>
-   <div class="wide"><div class="lrow"><label for="kcal${k}">Energy</label>${seg('eu'+k,[['kcal','kcal'],['kj','kJ']],'sm')}</div><div class="in"><input id="kcal${k}" inputmode="decimal" placeholder="120" autocomplete="off"><em id="kcal${k}u">kcal</em></div></div>
+   <div class="wide"><div class="lrow"><label for="kcal${k}">Energy</label>${seg('eu'+k,[['kcal','kcal'],['kj','kJ']],'sm')}</div><div class="in"><input id="kcal${k}" inputmode="decimal" enterkeyhint="next" placeholder="120" autocomplete="off"><em id="kcal${k}u">kcal</em></div></div>
    ${field('prot'+k,'Protein','g','10')}
    ${field('sug'+k,'Sugar','g','5',1)}
    ${field('fib'+k,'Fibre','g','2',1)}
@@ -229,9 +254,10 @@ function update(k){
   $('warn'+k).innerHTML='';$('facts'+k).innerHTML='';
   $('price'+k+'u').textContent=$('cur'+k).value;$('kcal'+k+'u').textContent=$('eu'+k).value==='kj'?'kJ':'kcal';
   $('servw'+k).hidden=$('col'+k).value!=='serv';
-  if(!r){gauge(k,null);res.className='card res';$('num'+k).textContent='–';v.textContent='Enter numbers';$('meta'+k).textContent='Type them in or scan the label';compare();return}
+  if(!r){gauge(k,null);res.className='card res empty';v.textContent='Waiting for the label';$('meta'+k).textContent='Scan it, or type energy and protein below';compare();dock();return}
   const [cls,word]=G[level(r)];
   gauge(k,r.g100);
+  if(v.textContent!==word&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&v.animate)v.animate([{transform:'scale(.8)'},{transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.3,1.6,.5,1)'});
   res.className='card res '+cls;$('num'+k).textContent=r1(r.g100);v.textContent=word;
   $('meta'+k).textContent=`${Math.round(r.pct)}% of calories from protein`;
   const fl=[];
@@ -241,10 +267,10 @@ function update(k){
   if(r.por){const pp=r.p*r.por.f,kc=Math.round(r.kcal*r.por.f);fl.push(['p',r1(pp)+' g','Your portion · '+r.por.lab,kc+' kcal'+(goal?` · ${Math.round(pp/goal*100)}% of your ${Math.round(goal)} g daily goal`:' · set your weight below to see your daily goal')])}
   if(r.rs10!=null)fl.push(['',money(r.cur,r.rs10),'Cost per 10 g protein',Math.round(r.protPack)+' g protein in the pack']);
   else if(num($('price'+k).value)>0)fl.push(['','–','Cost per 10 g protein','add the pack size'+($('col'+k).value==='serv'?' and serving size':'')]);
-  $('facts'+k).innerHTML=fl.map(([c,big,t,s])=>`<div class="fact ${c}"><i></i><span>${esc(t)}<br><small>${esc(s)}</small></span><b>${esc(big)}</b></div>`).join('');
+  $('facts'+k).innerHTML=fl.map(([c,big,t,s])=>`<div class="fact ${c}"><span class="ic">${icon(t)}</span><span>${esc(t)}<br><small>${esc(s)}</small></span><b>${esc(big)}</b></div>`).join('');
   if(r.p*4>r.kcal*1.08)$('warn'+k).innerHTML='<div class="warn">Protein gives more calories than the total. Check both numbers come from the same column, and kcal or kJ.</div>';
   if(r.sug*4>r.kcal*1.08)$('warn'+k).innerHTML+='<div class="warn">Sugar looks too high for the calories. Check the column.</div>';
-  compare();
+  compare();dock();
 }
 
 function compare(){
@@ -326,6 +352,7 @@ function wire(k){
   setSeg('cur'+k,store.get('pc.cur','€'));
   $('cur'+k).addEventListener('change',()=>store.set('pc.cur',$('cur'+k).value));
   ['kcal','prot','sug','fib','eat','price','pack','serv','eu','col','cur'].forEach(id=>$(id+k).addEventListener('input',()=>update(k)));
+  io.observe($('res'+k));
   $('file'+k).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)scanPhoto(k,f)});
   update(k);
 }
@@ -333,7 +360,7 @@ function showTab(k){['a','b'].forEach(x=>$('p'+x)&&$('p'+x).classList.toggle('on
 function setTwo(on){
   const packs=$('packs');
   if(on&&!$('pb')){packs.insertAdjacentHTML('beforeend',card('b'));wire('b');$('closeb').addEventListener('click',()=>setTwo(false))}
-  if(!on&&$('pb'))$('pb').remove();
+  if(!on&&$('pb')){io.unobserve($('resb'));seen.delete('resb');$('pb').remove()}
   packs.classList.toggle('two',on);$('cmp').hidden=on;$('tabs').hidden=!on;showTab(on?'b':'a');compare();
 }
 
@@ -342,7 +369,10 @@ $('cleara').addEventListener('click',()=>{$('pa').querySelectorAll('input[inputm
 $('cmp').addEventListener('click',()=>{setTwo(true);scrollTo({top:0,behavior:'smooth'})});
 $('tabseg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.v)});
 
-const showGoal=()=>{const g=goalG();$('goalout').textContent=g?Math.round(g)+' g a day':'–'};
+const showGoal=()=>{const g=goalG();$('goalout').textContent=g?Math.round(g)+' g a day':'–';$('goalchip').innerHTML=g?'Goal <b>'+Math.round(g)+' g</b>':'Set goal'};
+$('goalchip').addEventListener('click',()=>{$('goalcard').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('wt').focus({preventScroll:true}),400)});
+$('dock').addEventListener('click',()=>{const k=$('pb')&&$('pb').classList.contains('on')&&innerWidth<820?'b':'a';$('res'+k).scrollIntoView({behavior:'smooth',block:'center'})});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('input[inputmode]'))return;e.preventDefault();const all=[...document.querySelectorAll('input[inputmode]')].filter(i=>i.offsetParent);const n=all[all.indexOf(e.target)+1];n?n.focus():e.target.blur()});
 {const gs=store.get('pc.goal',{w:'',gpk:'2'});$('wt').value=gs.w;setSeg('gpk',gs.gpk)}
 ['wt','gpk'].forEach(id=>$(id).addEventListener('input',()=>{store.set('pc.goal',{w:$('wt').value,gpk:$('gpk').value});showGoal();refresh()}));
 const loadCut=()=>{$('tGood').value=cut.good;$('tOk').value=cut.ok};
