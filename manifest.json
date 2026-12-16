@@ -3,7 +3,7 @@
   "short_name": "Protein",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#111111",
+  "background_color": "#fff8f1",
+  "theme_color": "#ffe3d4",
   "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
 }

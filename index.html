@@ -4,133 +4,156 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Protein check</title>
-<meta name="claude:search" content="An offline protein quality checker for packaged food. You photograph or type the calories, protein, sugar and fibre from a pack's nutrition label and a coloured gauge shows grams of protein per 100 calories with a buy, maybe or skip verdict, sugar and fibre flags and the cost per 10 g of protein in euro or rupees. Two packs can be compared side by side. A black app bar, white cards and a red accent, like a phone nutrition app.">
-<meta name="theme-color" content="#111111">
+<meta name="claude:search" content="An offline protein quality checker for packaged food. You photograph or type the calories, protein, sugar and fibre from a pack's nutrition label and a coloured gauge shows grams of protein per 100 calories with a buy, maybe or skip verdict, sugar and fibre flags and the cost per 10 g of protein in euro or rupees. Two packs can be compared side by side. Soft pastel colours, rounded cards, a coral accent and little food drawings, like a friendly nutrition app.">
+<meta name="theme-color" content="#ffe3d4" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#3b2636" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Protein">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
+@font-face{font-family:Nunito;src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 :root{color-scheme:light dark;
- --bg:light-dark(#efefed,#0b0b0b);--card:light-dark(#fff,#171717);--ink:light-dark(#121212,#f2f2f2);--grey:light-dark(#6a6a6a,#9d9d9d);
- --line:light-dark(#e3e3e0,#2a2a2a);--field:light-dark(#f4f4f2,#222);--red:#e4002b;--redsoft:light-dark(#fde8ec,#3a0f17);
- --good:light-dark(#0a8a43,#35c972);--ok:light-dark(#c27700,#f2a93b);--bad:light-dark(#d1002a,#ff5b70);
- --goodsoft:light-dark(#e3f5ea,#0f2a1b);--oksoft:light-dark(#fdf1dc,#2e230f);--badsoft:light-dark(#fde6ea,#33121a);
- --r:18px;--sh:0 1px 2px rgb(0 0 0/.06),0 6px 20px rgb(0 0 0/.06)}
+ --bg:light-dark(#fff8f1,#1a1625);--card:light-dark(#fff,#262033);--ink:light-dark(#2b2140,#f6f1ff);--grey:light-dark(#7c7290,#a99fbb);
+ --line:light-dark(#f1e8f0,#352d44);--field:light-dark(#f7f1fb,#30293d);--coral:#ff6f59;--plum:light-dark(#2b2140,#f6f1ff);
+ --peach:light-dark(#ffe3d4,#3b2636);--lav:light-dark(#ece5ff,#352c4d);--sky:light-dark(#dff1ff,#22344a);
+ --good:light-dark(#1fae6c,#53d89d);--ok:light-dark(#e99a00,#ffc54f);--bad:light-dark(#ec4a68,#ff7d93);
+ --goodsoft:light-dark(#dcf6e8,#1d3a2e);--oksoft:light-dark(#fff1c8,#3b311d);--badsoft:light-dark(#ffe2e7,#3f1f2f);
+ --r:24px;--sh:0 2px 0 light-dark(#f3e6dc,#140f1d),0 10px 30px light-dark(rgb(150 90 60/.08),rgb(0 0 0/.3))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-.bar{background:#111;color:#fff;padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 18px calc(18px + env(safe-area-inset-left))}
-.bar>div{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.logo{width:40px;height:40px;border-radius:11px;background:var(--red);display:grid;place-items:center;font-weight:900;font-size:22px;flex:none}
-.bar h1{margin:0;font-size:24px;line-height:1.05;font-weight:850;letter-spacing:-.01em}
-.bar p{margin:2px 0 0;color:#b5b5b5;font-size:14px}
-.off{margin-left:auto;font-size:13px;color:#b5b5b5;border:1px solid #3a3a3a;border-radius:999px;padding:4px 10px;white-space:nowrap}
-
-main{max-width:1040px;margin:0 auto;padding:16px calc(14px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
-.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
-.card h3{margin:0 0 12px;font-size:13px;font-weight:700;color:var(--grey)}
-.card h3 small{font-weight:400}
-.packs{display:grid;gap:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:600;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.bar{background:var(--peach);padding:calc(16px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 22px calc(18px + env(safe-area-inset-left));border-radius:0 0 32px 32px}
+.barin{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.brand{flex:1;display:grid;gap:10px;justify-items:start}
+.brand>div{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:15px;background:var(--coral);display:grid;place-items:center;flex:none;box-shadow:0 4px 0 light-dark(#e9583f,#b8412f)}
+.logo svg{width:26px;height:26px}
+.bar h1{margin:0;font-size:28px;line-height:1.05;font-weight:900;letter-spacing:-.01em}
+.bar p{margin:2px 0 0;color:var(--grey);font-size:14px;font-weight:700}
+.hero{width:150px;height:auto;flex:none}
+@media(max-width:440px){.hero{width:112px}.bar h1{font-size:24px}}@media(max-width:350px){.hero{display:none}}
+.chip{font:inherit;font-size:15px;font-weight:800;color:var(--ink);background:var(--card);border:0;border-radius:999px;padding:0 16px;min-height:42px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 light-dark(#f0cdb9,#25182a)}
+.chip b{color:var(--coral);font-weight:900}
+main{max-width:1040px;margin:0 auto;padding:18px calc(16px + env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 14px;font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
+.card h3 small{font-weight:700;color:var(--grey);font-size:14px}
+.card h3 .dot{width:28px;height:28px;border-radius:10px;display:grid;place-items:center}
+.card h3 .dot svg{width:17px;height:17px}
+.packs{display:grid;gap:18px}
 @media(min-width:820px){.packs.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tabs{display:none!important}}
 @media(max-width:819px){.packs.two .pack:not(.on){display:none}}
-.packhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 2px 10px}
-.packhead h2{margin:0;font-size:20px;font-weight:850}
-.packhead .x{font:inherit;font-size:15px;font-weight:650;color:var(--grey);background:none;border:0;min-height:44px;padding:0 6px;cursor:pointer}
-.scan{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:17px;cursor:pointer;margin:0 0 12px;box-shadow:0 4px 14px rgb(228 0 43/.25)}
+.packhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 4px 10px}
+.packhead h2{margin:0;font-size:22px;font-weight:900}
+.packhead .x{font:inherit;font-size:15px;font-weight:800;color:var(--grey);background:var(--card);border:0;border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer}
+.scan{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;border-radius:999px;background:var(--coral);color:#fff;font-weight:900;font-size:18px;cursor:pointer;margin:0 0 14px;box-shadow:0 5px 0 light-dark(#e2553f,#b8412f);transition:transform .1s,box-shadow .1s}
+.scan:active{transform:translateY(3px);box-shadow:0 2px 0 light-dark(#e2553f,#b8412f)}
 .scan input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-.scan:focus-within{outline:3px solid var(--ink);outline-offset:2px}
-.scan svg{width:22px;height:22px}
-.status{font-size:14px;color:var(--grey);margin:-4px 4px 12px}
+.scan:focus-within{outline:3px solid var(--ink);outline-offset:3px}
+.scan svg{width:24px;height:24px}
+.status{font-size:14px;color:var(--grey);margin:-4px 8px 14px}
 .status:empty{display:none}
 .status.err{color:var(--bad)}
-.raw{margin-top:6px}.raw summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
-pre{white-space:pre-wrap;font-size:13px;background:var(--field);padding:10px;border-radius:10px;max-height:200px;overflow:auto;margin:6px 0 0}
-.res{text-align:center;padding:18px 16px 16px}
-.gauge{width:100%;max-width:260px;display:block;margin:0 auto -4px}
-.gauge .nd{transition:transform .35s cubic-bezier(.3,1.4,.5,1);transform-origin:100px 100px}
-.gauge text{font-size:10px;fill:var(--grey);font-family:inherit;font-weight:600}
-.num{font-size:56px;font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.unit{font-size:14px;color:var(--grey);font-weight:600}
-.verdict{display:inline-block;margin:12px 0 4px;font-weight:850;font-size:20px;padding:7px 24px;border-radius:999px;background:var(--field);color:var(--grey)}
-.res.good .verdict{background:var(--good);color:light-dark(#fff,#08140d)}.res.ok .verdict{background:var(--ok);color:light-dark(#fff,#1c1405)}.res.bad .verdict{background:var(--bad);color:light-dark(#fff,#1d070b)}
-.meta{color:var(--grey);font-size:14px;margin-top:4px}
-.facts{display:grid;gap:8px;margin-top:14px;text-align:left}
+.raw{margin-top:6px}.raw summary{cursor:pointer;font-weight:800;min-height:32px;display:flex;align-items:center}
+pre{white-space:pre-wrap;font-size:13px;background:var(--field);padding:10px;border-radius:14px;max-height:200px;overflow:auto;margin:6px 0 0}
+.res{text-align:center;padding:20px 18px 18px}
+.gauge{width:100%;max-width:270px;display:block;margin:0 auto -2px;overflow:visible}
+.gauge .mk{transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.gauge text{font-size:11px;fill:var(--grey);font-family:inherit;font-weight:800}
+.num{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.unit{font-size:14px;color:var(--grey);font-weight:700}
+.verdict{display:inline-block;margin:14px 0 4px;font-weight:900;font-size:22px;padding:8px 28px;border-radius:999px;background:var(--field);color:var(--grey)}
+.res.good .verdict{background:var(--good);color:#fff}.res.ok .verdict{background:var(--ok);color:#fff}.res.bad .verdict{background:var(--bad);color:#fff}
+.meta{color:var(--grey);font-size:15px;margin-top:4px;font-weight:700}
+.meta b{color:var(--ink);font-weight:900}
+.facts{display:grid;gap:10px;margin-top:16px;text-align:left}
 .facts:empty{display:none}
-.fact{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--field);font-size:15px}
-.fact .ic{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--card);color:var(--grey)}.fact .ic svg{width:20px;height:20px}
+.fact{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--field);font-size:15px}
+.fact .ic{width:38px;height:38px;border-radius:13px;flex:none;display:grid;place-items:center;background:var(--card);color:var(--grey)}
+.fact .ic svg{width:21px;height:21px}
 .fact.g{background:var(--goodsoft)}.fact.g .ic{color:var(--good)}
 .fact.a{background:var(--oksoft)}.fact.a .ic{color:var(--ok)}
-.fact.p{background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#111)}.fact.p .ic{background:var(--red);color:#fff}.fact.p small{color:light-dark(#bdbdbd,#555)}
 .fact.b{background:var(--badsoft)}.fact.b .ic{color:var(--bad)}
-.fact b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
-.fact span{flex:1;font-weight:650}.fact small{color:var(--grey);font-weight:400}
-.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.fact.p{background:var(--lav)}.fact.p .ic{background:var(--plum);color:var(--card)}
+.fact.c{background:var(--sky)}.fact.c .ic{color:light-dark(#2f8fd8,#7cc4ff)}
+.fact b{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+.fact span{flex:1;font-weight:800}.fact small{color:var(--grey);font-weight:700}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .fields .wide{grid-column:1/-1}
-label{display:block;font-size:14px;font-weight:650;margin:0 0 6px 2px}
-label small{font-weight:400;color:var(--grey)}
+label{display:block;font-size:14px;font-weight:800;margin:0 0 6px 4px}
+label small{font-weight:700;color:var(--grey)}
 .in{position:relative;display:flex;align-items:center}
-input{font:inherit;font-size:18px;font-weight:650;width:100%;padding:12px 44px 12px 14px;border:2px solid transparent;border-radius:12px;background:var(--field);color:var(--ink);min-height:52px;font-variant-numeric:tabular-nums}
-input::placeholder{color:light-dark(#b4b4b0,#555);font-weight:500}
-.in em{position:absolute;right:14px;font-style:normal;color:var(--grey);font-size:15px;pointer-events:none}
-input:focus{outline:none;border-color:var(--ink);background:var(--card)}
-.seg{display:flex;background:var(--field);border-radius:12px;padding:4px;gap:4px}
-.seg button{flex:1;font:inherit;font-size:15px;font-weight:700;border:0;border-radius:9px;background:transparent;color:var(--grey);cursor:pointer;min-height:44px;padding:0 12px}
-.seg button[aria-pressed=true]{background:light-dark(#fff,#3a3a3a);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+input{font:inherit;font-size:19px;font-weight:800;width:100%;padding:12px 46px 12px 16px;border:2px solid transparent;border-radius:16px;background:var(--field);color:var(--ink);min-height:54px;font-variant-numeric:tabular-nums}
+input::placeholder{color:light-dark(#c8bfd3,#5b5169);font-weight:700}
+.in em{position:absolute;right:16px;font-style:normal;color:var(--grey);font-size:15px;font-weight:800;pointer-events:none}
+input:focus{outline:none;border-color:var(--coral);background:var(--card)}
+.seg{display:flex;background:var(--field);border-radius:999px;padding:5px;gap:4px}
+.seg button{flex:1;font:inherit;font-size:15px;font-weight:800;border:0;border-radius:999px;background:transparent;color:var(--grey);cursor:pointer;min-height:44px;padding:0 12px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 6px light-dark(rgb(120 80 140/.15),rgb(0 0 0/.4))}
 .seg.sm button{min-height:34px;font-size:14px}
 .lrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-.lrow label{margin:0 0 0 2px}
-.warn{background:var(--redsoft);color:var(--ink);padding:10px 12px;border-radius:12px;font-size:14px;margin-top:12px;text-align:left}
-.btn{font:inherit;font-weight:750;font-size:16px;min-height:50px;padding:0 18px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;width:100%}
-.btn.add{border-style:dashed;border-color:light-dark(#c4c4c0,#3a3a3a);background:transparent}
-button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.vs{box-shadow:inset 0 0 0 2px var(--red),var(--sh)}
-.vs h2{margin:0 0 2px;font-size:22px;font-weight:850}
-.vs ul{list-style:none;padding:0;margin:10px 0 0}
-.vs li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.vs li span{flex:1;font-weight:650}.vs li small{display:block;color:var(--grey);font-size:13px;font-weight:400}
-.vs li b{font-weight:850;padding:4px 12px;border-radius:999px;background:var(--field);white-space:nowrap}
-.vs li b.w{background:var(--ink);color:var(--card)}
+.lrow label{margin:0 0 0 4px}
+.warn{background:var(--badsoft);color:var(--ink);padding:12px 14px;border-radius:16px;font-size:14px;margin-top:12px;text-align:left}
+.btn{font:inherit;font-weight:900;font-size:16px;min-height:54px;padding:0 18px;border-radius:999px;border:0;background:var(--field);color:var(--ink);cursor:pointer;width:100%}
+.btn.add{background:var(--lav);display:flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.vs{background:var(--lav);box-shadow:none}
+.vs h2{margin:0 0 2px;font-size:22px;font-weight:900}
+.vs ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.vs li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--card)}
+.vs li span{flex:1;font-weight:800}.vs li small{display:block;color:var(--grey);font-size:13px;font-weight:700}
+.vs li b{font-weight:900;padding:5px 14px;border-radius:999px;background:var(--field);white-space:nowrap}
+.vs li b.w{background:var(--coral);color:#fff}
 .tabs{position:sticky;top:0;z-index:5;padding:8px 0;background:var(--bg);margin-bottom:4px}
-.more{margin-top:20px}
+.tabs .seg{background:var(--card);box-shadow:var(--sh)}
+.tabs .seg button[aria-pressed=true]{background:var(--coral);color:#fff}
+.more{margin-top:22px}
 details.card{padding:0}
-details summary{list-style:none;cursor:pointer;padding:16px;font-weight:750;display:flex;justify-content:space-between;align-items:center;min-height:56px}
+details summary{list-style:none;cursor:pointer;padding:18px;font-weight:900;font-size:17px;display:flex;justify-content:space-between;align-items:center;min-height:60px}
 details summary::-webkit-details-marker{display:none}
-details.card>summary::after{content:"+";font-size:22px;color:var(--grey);font-weight:400}
+details.card>summary::after{content:"+";font-size:24px;color:var(--coral);font-weight:900}
 details.card[open]>summary::after{content:"–"}
-details .body{padding:0 16px 16px}
-.help{font-size:14px;color:var(--grey);margin:0 0 12px}
+details .body{padding:0 18px 18px}
+.help{font-size:14px;color:var(--grey);margin:0 0 12px;font-weight:700}
+.goalout{font-size:30px;font-weight:900;color:var(--coral);min-height:54px;display:flex;align-items:center}
 [hidden]{display:none!important}
 .res.empty .num,.res.empty .numu{display:none}
-.res.empty .verdict{font-size:16px;font-weight:700;padding:8px 18px}
-.chip{margin-left:auto;font:inherit;font-size:14px;font-weight:700;color:#fff;background:#2a2a2a;border:0;border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;white-space:nowrap}
-.chip b{color:#ff4d6d;font-weight:850}
-.dock{position:fixed;left:50%;transform:translate(-50%,0);bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:flex;gap:8px;align-items:center;padding:8px;border:0;border-radius:999px;background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#111);box-shadow:0 8px 28px rgb(0 0 0/.3);cursor:pointer;font:inherit;max-width:calc(100% - 24px);transition:transform .25s,opacity .25s}
+.res.empty .verdict{font-size:16px;padding:10px 20px}
+.dock{position:fixed;left:50%;transform:translate(-50%,0);bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;display:flex;gap:8px;align-items:center;padding:8px;border:0;border-radius:999px;background:var(--plum);color:var(--card);box-shadow:0 10px 30px rgb(43 33 64/.35);cursor:pointer;font:inherit;max-width:calc(100% - 24px);transition:transform .25s,opacity .25s}
 .dock.off{transform:translate(-50%,140%);opacity:0;pointer-events:none}
-.dk{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;white-space:nowrap;font-size:14px;font-weight:650}
-.dk b{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
-.dk i{font-style:normal;font-weight:850;font-size:14px;padding:6px 12px;border-radius:999px;color:#fff}
+.dk{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;white-space:nowrap;font-size:14px;font-weight:800}
+.dk b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+.dk i{font-style:normal;font-weight:900;font-size:14px;padding:6px 14px;border-radius:999px;color:#fff}
 .dk i.good{background:var(--good)}.dk i.ok{background:var(--ok)}.dk i.bad{background:var(--bad)}
-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="bar"><div><span class="logo">P</span><div><h1>Protein check</h1><p>Works offline</p></div><button type="button" class="chip" id="goalchip">Set goal</button></div></header>
+<header class="bar"><div class="barin"><div class="brand"><div><span class="logo"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><ellipse cx="12" cy="13" rx="7.5" ry="9.5"/></svg></span><div><h1>Protein check</h1><p>Works offline</p></div></div><button type="button" class="chip" id="goalchip">Set goal</button></div><svg class="hero" viewBox="0 0 150 104" aria-hidden="true" fill="none" stroke="#2b2140" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+ <ellipse cx="75" cy="98" rx="68" ry="5" fill="#2b2140" opacity=".08" stroke="none"/>
+ <rect x="8" y="78" width="54" height="10" rx="5" fill="#bfe9d3"/><rect x="2" y="70" width="12" height="26" rx="5" fill="#7fd3a8"/><rect x="56" y="70" width="12" height="26" rx="5" fill="#7fd3a8"/>
+ <path d="M66 30h44l-6 62a6 6 0 0 1-6 5H78a6 6 0 0 1-6-5z" fill="#fff"/>
+ <path d="M68.5 52h39l-2 22h-35z" fill="#d9ccff"/>
+ <rect x="62" y="22" width="52" height="11" rx="5.5" fill="#ff6f59"/>
+ <text x="88" y="67" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="11" fill="#2b2140" stroke="none">PRO</text>
+ <ellipse cx="128" cy="76" rx="15" ry="19" transform="rotate(14 128 76)" fill="#fff4dc"/>
+ <circle cx="123" cy="70" r="3" fill="#fff" stroke="none"/>
+ <path d="M30 22l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z" fill="#ffd25e"/>
+</svg></div></header>
 <main>
 <div id="vs"></div>
 <div class="tabs" id="tabs" hidden><div class="seg" id="tabseg"><button type="button" data-v="a" aria-pressed="true">Pack A</button><button type="button" data-v="b" aria-pressed="false">Pack B</button></div></div>
 <div class="packs" id="packs"></div>
-<button type="button" class="btn add" id="cmp">+ Compare with another pack</button>
+<button type="button" class="btn add" id="cmp"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Compare with another pack</button>
 
 <div class="more">
-<div class="card" id="goalcard"><h3>My daily protein goal</h3>
+<div class="card" id="goalcard"><h3><span class="dot" style="background:var(--peach);color:var(--coral)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg></span>My daily protein goal</h3>
   <div class="fields">
     <div><label for="wt">Body weight</label><div class="in"><input id="wt" inputmode="decimal" placeholder="70" autocomplete="off"><em>kg</em></div></div>
-    <div><label>Goal</label><div class="in" style="min-height:52px;font-size:28px;font-weight:900" id="goalout">–</div></div>
+    <div><label>Goal</label><div class="goalout" id="goalout">–</div></div>
     <div class="wide"><label>Protein per kg of body weight</label><div class="seg" data-for="gpk" role="group"><button type="button" data-v="1.6" aria-pressed="false">1.6 g</button><button type="button" data-v="2" aria-pressed="true">2.0 g</button><button type="button" data-v="2.2" aria-pressed="false">2.2 g</button></div><input type="hidden" id="gpk" value="2"></div>
   </div>
   <p class="help" style="margin:10px 0 0">For building muscle while losing fat, 1.6–2.2 g per kg a day is the usual range. 2.0 g is a good middle; go higher when cutting hard.</p>
@@ -196,7 +219,7 @@ const card=k=>`<section class="pack${k==='a'?' on':''}" id="p${k}">
   <div class="facts" id="facts${k}"></div>
   <div id="warn${k}"></div>
  </div>
- <div class="card"><h3>Nutrition, from the same column</h3>
+ <div class="card"><h3><span class="dot" style="background:var(--goodsoft);color:var(--good)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span>Nutrition <small>same column for all</small></h3>
   <div class="fields">
    <div class="wide">${seg('col'+k,[['100','Per 100 g'],['serv','Per serving']])}</div>
    <div class="wide" id="servw${k}" hidden>${field('serv'+k,'Serving size','g','30')}</div>
@@ -207,7 +230,7 @@ const card=k=>`<section class="pack${k==='a'?' on':''}" id="p${k}">
    ${field('eat'+k,'I\'ll eat','g','150',1)}
   </div>
  </div>
- <div class="card"><h3>Price <small>· optional</small></h3>
+ <div class="card"><h3><span class="dot" style="background:var(--sky);color:light-dark(#2f8fd8,#7cc4ff)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg></span>Price <small>optional</small></h3>
   <div class="fields">
    <div class="wide">${seg('cur'+k,[['€','€ Euro'],['₹','₹ Rupee']])}</div>
    ${field('price'+k,'Price','€','2.49')}
@@ -237,16 +260,15 @@ const G=[['good','Buy'],['ok','Maybe'],['bad','Skip']];
 const level=r=>{let l=grade(r.g100);if(r.sugPct>=20)l=Math.min(2,l+1);return l};
 
 function gauge(k,v){
-  const max=Math.max(cut.good*1.6,cut.good+4),R=80,cx=100,cy=100;
+  const max=Math.max(cut.good*1.6,cut.good+4),R=78,cx=100,cy=98;
   const pt=(x,rr=R)=>{const a=Math.PI*(1-Math.min(Math.max(x,0),max)/max);return[cx+rr*Math.cos(a),cy-rr*Math.sin(a)]};
-  const arc=(a,b,c)=>{const[x1,y1]=pt(a),[x2,y2]=pt(b);return`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${c}" stroke-width="16" fill="none"/>`};
-  const gap=max*.006,on=v!=null,lv=on?grade(v):-1,op=i=>!on||lv===i?1:.25;
-  const lab=x=>{const[a,b]=pt(x,R-20);return`<text x="${a.toFixed(1)}" y="${(b+3.5).toFixed(1)}" text-anchor="middle">${x}</text>`};
-  const ang=on?180*Math.min(v,max)/max:0;
-  $('g'+k).innerHTML=`<g opacity="${op(2)}">${arc(0,cut.ok-gap,'var(--bad)')}</g><g opacity="${op(1)}">${arc(cut.ok+gap,cut.good-gap,'var(--ok)')}</g><g opacity="${op(0)}">${arc(cut.good+gap,max,'var(--good)')}</g>
+  const arc=(a,b,c)=>{const[x1,y1]=pt(a),[x2,y2]=pt(b);return`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${c}" stroke-width="18" stroke-linecap="round" fill="none"/>`};
+  const gap=max*.045,on=v!=null,lv=on?grade(v):-1,op=i=>!on||lv===i?1:.28;
+  const lab=x=>{const[a,b]=pt(x,R-24);return`<text x="${a.toFixed(1)}" y="${(b+4).toFixed(1)}" text-anchor="middle">${x}</text>`};
+  const ang=on?180*Math.min(v,max)/max:0,col=on?['var(--good)','var(--ok)','var(--bad)'][lv]:'var(--grey)';
+  $('g'+k).innerHTML=`<g opacity="${op(2)}">${arc(gap*.4,cut.ok-gap,'var(--bad)')}</g><g opacity="${op(1)}">${arc(cut.ok+gap,cut.good-gap,'var(--ok)')}</g><g opacity="${op(0)}">${arc(cut.good+gap,max-gap*.4,'var(--good)')}</g>
    ${lab(cut.ok)}${lab(cut.good)}
-   <g class="nd" style="transform:rotate(${ang}deg)"${on?'':' opacity="0"'}><line x1="${cx}" y1="${cy}" x2="${cx-R+4}" y2="${cy}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/></g>
-   <circle cx="${cx}" cy="${cy}" r="7" fill="var(--ink)"/>`;
+   <g class="mk" style="transform-origin:${cx}px ${cy}px;transform:rotate(${ang}deg)"${on?'':' opacity="0"'}><circle cx="${cx-R}" cy="${cy}" r="14" fill="var(--card)" stroke="${col}" stroke-width="6"/></g>`;
 }
 
 function update(k){
@@ -259,14 +281,14 @@ function update(k){
   gauge(k,r.g100);
   if(v.textContent!==word&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&v.animate)v.animate([{transform:'scale(.8)'},{transform:'scale(1)'}],{duration:320,easing:'cubic-bezier(.3,1.6,.5,1)'});
   res.className='card res '+cls;$('num'+k).textContent=r1(r.g100);v.textContent=word;
-  $('meta'+k).textContent=`${Math.round(r.pct)}% of calories from protein`;
+  $('meta'+k).innerHTML=`<b>${['Great pick!','It’s okay','Leave it on the shelf'][level(r)]}</b> · ${Math.round(r.pct)}% of calories from protein`;
   const fl=[];
   if(r.sugPct!=null){const p=Math.round(r.sugPct)+'%';fl.push(r.sugPct>=20?['b',p,'High sugar'+(grade(r.g100)<2?', verdict lowered':''),'of calories']:r.sugPct>=10?['a',p,'Some sugar','of calories']:['g',p,'Low sugar','of calories'])}
-  if(r.fib100!=null)fl.push(r.fib100>=2?['g',r1(r.fib100)+' g','Good fibre','per 100 kcal']:['',r1(r.fib100)+' g','Little fibre','per 100 kcal']);
+  if(r.fib100!=null)fl.push(r.fib100>=2?['g',r1(r.fib100)+' g','Good fibre','per 100 kcal']:['n',r1(r.fib100)+' g','Little fibre','per 100 kcal']);
   const goal=goalG();
   if(r.por){const pp=r.p*r.por.f,kc=Math.round(r.kcal*r.por.f);fl.push(['p',r1(pp)+' g','Your portion · '+r.por.lab,kc+' kcal'+(goal?` · ${Math.round(pp/goal*100)}% of your ${Math.round(goal)} g daily goal`:' · set your weight below to see your daily goal')])}
-  if(r.rs10!=null)fl.push(['',money(r.cur,r.rs10),'Cost per 10 g protein',Math.round(r.protPack)+' g protein in the pack']);
-  else if(num($('price'+k).value)>0)fl.push(['','–','Cost per 10 g protein','add the pack size'+($('col'+k).value==='serv'?' and serving size':'')]);
+  if(r.rs10!=null)fl.push(['c',money(r.cur,r.rs10),'Cost per 10 g protein',Math.round(r.protPack)+' g protein in the pack']);
+  else if(num($('price'+k).value)>0)fl.push(['c','–','Cost per 10 g protein','add the pack size'+($('col'+k).value==='serv'?' and serving size':'')]);
   $('facts'+k).innerHTML=fl.map(([c,big,t,s])=>`<div class="fact ${c}"><span class="ic">${icon(t)}</span><span>${esc(t)}<br><small>${esc(s)}</small></span><b>${esc(big)}</b></div>`).join('');
   if(r.p*4>r.kcal*1.08)$('warn'+k).innerHTML='<div class="warn">Protein gives more calories than the total. Check both numbers come from the same column, and kcal or kJ.</div>';
   if(r.sug*4>r.kcal*1.08)$('warn'+k).innerHTML+='<div class="warn">Sugar looks too high for the calories. Check the column.</div>';
